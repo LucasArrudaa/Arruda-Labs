@@ -24,26 +24,26 @@ function CustomSystemMockup() {
   ];
 
   return (
-    <div className="aspect-[16/10] bg-[#0D0D11] p-4 sm:p-5 flex flex-col justify-between select-none">
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#27272A]">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
-          <span className="text-[12px] font-semibold text-[#F4F4F5]">
+    <div className="sm:aspect-[16/10] bg-[#0D0D11] p-4 sm:p-5 flex flex-col justify-between select-none">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#27272A]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-[#F59E0B]" />
+          <span className="text-[12px] font-semibold text-[#F4F4F5] truncate">
             Painel Sob Medida
           </span>
         </div>
-        <span className="font-mono-label text-[10px] px-2 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30">
+        <span className="font-mono-label text-[10px] px-2 py-0.5 rounded-md bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30 shrink-0">
           ARQUITETURA DEDICADA
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 my-3 flex-1">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 my-3 flex-1">
         {modules.map((mod) => {
           const Icon = mod.icon;
           return (
             <div
               key={mod.label}
-              className={`rounded-xl p-2.5 sm:p-3 border flex flex-col justify-between transition-colors ${
+              className={`min-w-0 rounded-xl p-2.5 sm:p-3 border flex flex-col justify-between transition-colors ${
                 mod.accent
                   ? "bg-[#F59E0B]/14 border-[#F59E0B]/40"
                   : "bg-[#15151B] border-[#27272A]/90"
@@ -54,12 +54,12 @@ function CustomSystemMockup() {
                   mod.accent ? "text-[#FBBF24]" : "text-[#A1A1AA]"
                 }`}
               />
-              <div className="mt-2">
-                <p className="text-[11px] font-semibold text-[#F4F4F5] leading-tight">
+              <div className="mt-2 min-w-0">
+                <p className="text-[11px] font-semibold text-[#F4F4F5] leading-tight truncate">
                   {mod.label}
                 </p>
                 <p
-                  className={`text-[10px] mt-0.5 ${
+                  className={`text-[10px] mt-0.5 truncate ${
                     mod.accent ? "text-[#FBBF24]" : "text-[#71717A]"
                   }`}
                 >
@@ -71,7 +71,7 @@ function CustomSystemMockup() {
         })}
       </div>
 
-      <div className="flex items-center justify-between text-[10px] text-[#71717A] pt-2 border-t border-[#27272A]/70">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#71717A] pt-2 border-t border-[#27272A]/70">
         <span>Desenhado para o fluxo do seu negócio</span>
         <span className="text-[#F59E0B] font-medium">100% personalizável</span>
       </div>
@@ -81,17 +81,17 @@ function CustomSystemMockup() {
 
 function BrowserFrame({ project }: { project: ProjectItem }) {
   return (
-    <div className="browser-frame rounded-2xl overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 bg-[#18181D] border-b border-white/5">
-        <div className="flex items-center gap-1.5">
+    <div className="browser-frame rounded-2xl overflow-hidden min-w-0">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#18181D] border-b border-white/5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
         </div>
-        <span className="font-mono-label text-[11px] text-[#A1A1AA] truncate max-w-[240px]">
+        <span className="font-mono-label text-[11px] text-[#A1A1AA] min-w-0 flex-1 text-center truncate">
           {project.displayUrl}
         </span>
-        <span className="w-4" />
+        <span className="w-4 shrink-0" />
       </div>
 
       {project.isCustomConcept ? (
@@ -265,11 +265,11 @@ export function Projects() {
             hasFinePointer ? "cursor-none" : ""
           }`}
         >
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <BrowserFrame project={featured} />
           </div>
 
-          <div className="lg:col-span-5 flex flex-col justify-center">
+          <div className="min-w-0 lg:col-span-5 flex flex-col justify-center">
             <span className="font-mono-label text-[12px] font-semibold uppercase tracking-[0.12em] text-[#FBBF24]">
               {featured.category}
             </span>
@@ -319,11 +319,11 @@ export function Projects() {
                   onMouseDown={handleMouseDown}
                   onMouseUp={handleMouseUp}
                   style={{ transitionDelay: `${idx * 90}ms` }}
-                  className={`reveal project-card surface-card flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
+                  className={`reveal project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
                     hasFinePointer ? "cursor-none" : ""
                   }`}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <BrowserFrame project={project} />
 
                     <div className="mt-7">
@@ -351,7 +351,7 @@ export function Projects() {
               <article
                 key={project.id}
                 style={{ transitionDelay: `${idx * 90}ms` }}
-                className="reveal project-card surface-card flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45"
+                className="reveal project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45"
               >
                 <div>
                   <BrowserFrame project={project} />

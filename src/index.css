@@ -24,10 +24,13 @@
     background-color: var(--bg);
     color: var(--text);
     scroll-behavior: smooth;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
   }
 
   body {
     overflow-x: clip;
+    overscroll-behavior-x: none;
     background-color: var(--bg);
     color: var(--text);
   }

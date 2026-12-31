@@ -13,7 +13,7 @@ export function App() {
   useScrollReveal();
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#F4F4F5]">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#09090B] text-[#F4F4F5]">
       <Navbar />
       <main>
         <Hero />

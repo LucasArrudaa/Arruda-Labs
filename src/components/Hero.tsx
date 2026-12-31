@@ -29,15 +29,15 @@ export function Hero() {
       <div className="relative z-10 max-w-[1220px] w-full mx-auto px-6">
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left column: Copy & CTAs */}
-          <div className="lg:col-span-6 xl:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3.5 py-1.5 mb-7">
-              <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+          <div className="min-w-0 lg:col-span-6 xl:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3.5 py-1.5 mb-7 max-w-full">
+              <span className="w-2 h-2 shrink-0 rounded-full bg-[#F59E0B] animate-pulse" />
               <span className="font-mono-label text-[12px] font-medium tracking-[0.06em] uppercase text-[#FBBF24]">
                 {siteConfig.hero.badge}
               </span>
             </div>
 
-            <h1 className="text-[46px] sm:text-[58px] lg:text-[72px] xl:text-[80px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#F4F4F5] text-balance">
+            <h1 className="text-[42px] sm:text-[58px] lg:text-[72px] xl:text-[80px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#F4F4F5] text-balance">
               Sua ideia em{" "}
               <span className="text-[#F59E0B]">código</span>, do jeito certo.
             </h1>
@@ -72,7 +72,7 @@ export function Hero() {
           </div>
 
           {/* Right column: Floating browser mockups */}
-          <div className="lg:col-span-6 xl:col-span-6 relative">
+          <div className="min-w-0 lg:col-span-6 xl:col-span-6 relative">
             <div className="relative mx-auto max-w-[560px] lg:max-w-none lg:pl-6">
               {/* Top floating browser window — Planilha Arruda */}
               <a
@@ -83,16 +83,16 @@ export function Hero() {
                 aria-label={`Abrir ${planilha.name}`}
               >
                 <div className="browser-frame rounded-2xl overflow-hidden transition-transform duration-500 group-hover:-translate-y-1">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#18181D] border-b border-white/5">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#18181D] border-b border-white/5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#3F3F46]" />
                     </div>
-                    <span className="font-mono-label text-[11px] text-[#A1A1AA] truncate max-w-[200px]">
+                    <span className="font-mono-label text-[11px] text-[#A1A1AA] min-w-0 flex-1 text-center truncate">
                       {planilha.displayUrl}
                     </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#F59E0B] opacity-70 group-hover:opacity-100 transition-opacity" />
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#F59E0B] opacity-70 group-hover:opacity-100 transition-opacity" />
                   </div>
                   <div className="aspect-[16/10] overflow-hidden bg-[#0F172A]">
                     <img
@@ -113,16 +113,16 @@ export function Hero() {
                 aria-label={`Abrir ${mstore.name}`}
               >
                 <div className="browser-frame rounded-2xl overflow-hidden transition-transform duration-500 group-hover:-translate-y-1">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#18181D] border-b border-white/5">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#18181D] border-b border-white/5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#52525B]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#52525B]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#52525B]" />
                     </div>
-                    <span className="font-mono-label text-[11px] text-[#A1A1AA] truncate max-w-[180px]">
+                    <span className="font-mono-label text-[11px] text-[#A1A1AA] min-w-0 flex-1 text-center truncate">
                       {mstore.displayUrl}
                     </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#F59E0B] opacity-70 group-hover:opacity-100 transition-opacity" />
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-[#F59E0B] opacity-70 group-hover:opacity-100 transition-opacity" />
                   </div>
                   <div className="aspect-[16/10] overflow-hidden bg-[#F8FAFC]">
                     <img

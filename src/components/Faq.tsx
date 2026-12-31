@@ -38,7 +38,7 @@ export function Faq() {
                     type="button"
                     onClick={() => toggle(idx)}
                     aria-expanded={isOpen}
-                    className="w-full py-6 flex items-center justify-between gap-6 text-left transition-transform duration-200 hover:translate-x-1.5 focus:outline-none focus-visible:text-[#FBBF24]"
+                    className="w-full py-6 flex items-center justify-between gap-6 text-left transition-transform duration-200 md:hover:translate-x-1.5 focus:outline-none focus-visible:text-[#FBBF24]"
                   >
                     <span className="text-[18px] sm:text-[20px] font-semibold text-[#F4F4F5] group-hover:text-[#FEF3C7] transition-colors">
                       {item.question}
