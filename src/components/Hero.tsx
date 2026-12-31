@@ -8,7 +8,7 @@ export function Hero() {
   return (
     <section
       id="topo"
-      className="relative overflow-hidden pt-28 pb-20 lg:pt-36 lg:pb-28 min-h-[90vh] flex items-center"
+      className="relative overflow-hidden pt-28 pb-20 lg:pt-36 lg:pb-28 min-h-[min(88vh,860px)] flex items-center"
     >
       {/* Ambient glow */}
       <div
@@ -16,10 +16,10 @@ export function Hero() {
         className="pointer-events-none absolute inset-0 glow-amber-hero"
       />
 
-      {/* Angled amber-gold geometric bands on right side (desktop) */}
+      {/* Angled amber-gold geometric bands anchored to center so zoom-out stays aligned */}
       <div
         aria-hidden="true"
-        className="pointer-events-none hidden lg:block absolute top-0 right-0 bottom-0 w-[46%] overflow-hidden"
+        className="pointer-events-none hidden lg:block absolute top-0 left-[calc(50%-20px)] right-0 bottom-0 overflow-hidden"
       >
         <div className="hero-band-primary hero-sheen absolute inset-0 opacity-95" />
         <div className="hero-band-secondary absolute inset-0 opacity-75" />

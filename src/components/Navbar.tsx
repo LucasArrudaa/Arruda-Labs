@@ -56,6 +56,9 @@ export function Navbar() {
 
   useEffect(() => {
     moveIndicatorTo(activeSection || null);
+    const onResize = () => moveIndicatorTo(activeSection || null);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
   }, [activeSection]);
 
   useEffect(() => {
