@@ -73,23 +73,6 @@ arruda-labs/
 
 ---
 
-## Como rodar localmente
-
-```bash
-# 1. Instalar dependências
-npm install
-
-# 2. Iniciar servidor de desenvolvimento
-npm run dev
-
-# 3. Gerar build de produção
-npm run build
-```
-
-> Para atualizar textos, projetos, perguntas do FAQ ou dados de contato, basta editar `src/data/siteConfig.ts`.
-
----
-
 ## Vamos conversar sobre o seu projeto?
 
 - **Site oficial:** [https://arruda-labs.vercel.app](https://arruda-labs.vercel.app)
