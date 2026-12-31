@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { siteConfig, type ProjectItem } from "../data/siteConfig";
+import { LogoMark } from "./Logo";
 
 function CustomSystemMockup() {
   const modules = [
@@ -110,27 +111,108 @@ function BrowserFrame({ project }: { project: ProjectItem }) {
 }
 
 export function Projects() {
-  const [cursor, setCursor] = useState({ x: 0, y: 0, visible: false });
-  const [hasFinePointer, setHasFinePointer] = useState(false);
+  const [cursorVisible, setCursorVisible] = useState(false);
+  const [cursorPressed, setCursorPressed] = useState(false);
+  const [hasFinePointer, setHasFinePointer] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches
+  );
+
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const targetPos = useRef({ x: 0, y: 0 });
+  const currentPos = useRef({ x: 0, y: 0 });
+  const rafRef = useRef<number | null>(null);
+  const reducedMotionRef = useRef(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(pointer: fine)");
-    setHasFinePointer(mq.matches);
     const handler = (e: MediaQueryListEvent) => setHasFinePointer(e.matches);
     mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = motionMq.matches;
+    const motionHandler = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+    motionMq.addEventListener("change", motionHandler);
+
+    return () => {
+      mq.removeEventListener("change", handler);
+      motionMq.removeEventListener("change", motionHandler);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
+
+  const applyCursorTransform = (x: number, y: number) => {
+    if (cursorRef.current) {
+      cursorRef.current.style.transform = `translate3d(${x - 22}px, ${y - 22}px, 0)`;
+    }
+  };
+
+  const animateCursor = () => {
+    const dx = targetPos.current.x - currentPos.current.x;
+    const dy = targetPos.current.y - currentPos.current.y;
+
+    if (Math.abs(dx) < 0.2 && Math.abs(dy) < 0.2) {
+      currentPos.current.x = targetPos.current.x;
+      currentPos.current.y = targetPos.current.y;
+      applyCursorTransform(currentPos.current.x, currentPos.current.y);
+      rafRef.current = null;
+      return;
+    }
+
+    currentPos.current.x += dx * 0.22;
+    currentPos.current.y += dy * 0.22;
+    applyCursorTransform(currentPos.current.x, currentPos.current.y);
+    rafRef.current = requestAnimationFrame(animateCursor);
+  };
 
   const featured = siteConfig.projects.items[0];
   const secondary = siteConfig.projects.items.slice(1);
 
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    if (!hasFinePointer) return;
+    targetPos.current = { x: e.clientX, y: e.clientY };
+    currentPos.current = { x: e.clientX, y: e.clientY };
+    applyCursorTransform(e.clientX, e.clientY);
+    setCursorVisible(true);
+  };
+
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!hasFinePointer) return;
-    setCursor({ x: e.clientX, y: e.clientY, visible: true });
+    targetPos.current = { x: e.clientX, y: e.clientY };
+    if (!cursorVisible) {
+      currentPos.current = { x: e.clientX, y: e.clientY };
+      applyCursorTransform(e.clientX, e.clientY);
+      setCursorVisible(true);
+      return;
+    }
+    if (reducedMotionRef.current) {
+      currentPos.current = { x: e.clientX, y: e.clientY };
+      applyCursorTransform(e.clientX, e.clientY);
+      return;
+    }
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(animateCursor);
+    }
   };
 
   const handleMouseLeave = () => {
-    setCursor((prev) => ({ ...prev, visible: false }));
+    setCursorVisible(false);
+    setCursorPressed(false);
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  };
+
+  const handleMouseDown = () => {
+    if (hasFinePointer) setCursorPressed(true);
+  };
+
+  const handleMouseUp = () => {
+    if (hasFinePointer) setCursorPressed(false);
   };
 
   return (
@@ -141,15 +223,21 @@ export function Projects() {
       {/* Floating custom cursor for linked projects */}
       {hasFinePointer && (
         <div
+          ref={cursorRef}
           aria-hidden="true"
-          className={`pointer-events-none fixed top-0 left-0 z-50 flex items-center justify-center w-16 h-16 rounded-full bg-[#F59E0B] text-[#09090B] shadow-[0_14px_34px_rgba(245,158,11,0.45)] transition-opacity duration-200 ${
-            cursor.visible ? "opacity-100 scale-100" : "opacity-0 scale-75"
-          }`}
-          style={{
-            transform: `translate3d(${cursor.x - 32}px, ${cursor.y - 32}px, 0)`,
-          }}
+          className="pointer-events-none fixed top-0 left-0 z-50 will-change-transform"
         >
-          <ArrowUpRight className="w-7 h-7 stroke-[2.25]" />
+          <div
+            className={`flex items-center justify-center w-11 h-11 rounded-xl bg-[#0D0D12]/92 backdrop-blur-md border border-white/15 shadow-[0_12px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[opacity,scale,transform] duration-200 ease-out ${
+              cursorVisible
+                ? cursorPressed
+                  ? "opacity-100 scale-90"
+                  : "opacity-100 scale-100"
+                : "opacity-0 scale-75"
+            }`}
+          >
+            <LogoMark size={24} withFrame={false} />
+          </div>
         </div>
       )}
 
@@ -168,8 +256,11 @@ export function Projects() {
           href={featured.url}
           target="_blank"
           rel="noopener noreferrer"
+          onMouseEnter={handleMouseEnter}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
           className={`reveal project-card surface-card mt-14 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center rounded-3xl p-6 sm:p-8 lg:p-10 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
             hasFinePointer ? "cursor-none" : ""
           }`}
@@ -222,8 +313,11 @@ export function Projects() {
                   href={project.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onMouseEnter={handleMouseEnter}
                   onMouseMove={handleMouseMove}
                   onMouseLeave={handleMouseLeave}
+                  onMouseDown={handleMouseDown}
+                  onMouseUp={handleMouseUp}
                   style={{ transitionDelay: `${idx * 90}ms` }}
                   className={`reveal project-card surface-card flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
                     hasFinePointer ? "cursor-none" : ""
