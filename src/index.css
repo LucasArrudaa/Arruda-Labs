@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-elevated: #1c1a17;
+  --amber: #f59e0b;
+  --amber-deep: #d97706;
+  --amber-darker: #b45309;
+  --amber-light: #fbbf24;
+  --amber-soft: #fef3c7;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --subtle: #71717a;
+  --line: #27272a;
+  --light-bg: #f5f3ef;
+  --light-text: #09090b;
+  --light-muted: #2c2a26;
+}
+
+@layer base {
+  html {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--bg);
+    color: var(--text);
+  }
+}
+
+.font-mono-label {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Ambient radial amber glows */
+.glow-amber {
+  background: radial-gradient(
+    ellipse 55% 45% at 50% 0%,
+    rgba(245, 158, 11, 0.12) 0%,
+    rgba(245, 158, 11, 0.03) 48%,
+    transparent 75%
+  );
+}
+
+.glow-amber-hero {
+  background: radial-gradient(
+    circle at 75% 45%,
+    rgba(245, 158, 11, 0.16) 0%,
+    rgba(217, 119, 6, 0.05) 40%,
+    transparent 70%
+  );
+}
+
+/* Hero angled bands */
+.hero-band-primary {
+  clip-path: polygon(28% 0%, 100% 0%, 100% 100%, 6% 100%);
+  background: linear-gradient(155deg, #fbbf24 0%, #f59e0b 45%, #d97706 100%);
+}
+
+.hero-band-secondary {
+  clip-path: polygon(44% 0%, 100% 0%, 100% 100%, 22% 100%);
+  background: linear-gradient(160deg, #d97706 0%, #b45309 55%, #92400e 100%);
+}
+
+.hero-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  animation: heroSheen 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes heroSheen {
+  0%,
+  65% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Floating hero mockups */
+.float-a {
+  animation: floatA 6.5s ease-in-out infinite;
+}
+
+.float-b {
+  animation: floatB 7.8s ease-in-out infinite;
+}
+
+@keyframes floatA {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes floatB {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+/* Springy buttons with diagonal sheen */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.28s ease;
+}
+
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-shine:hover {
+  transform: scale(1.03);
+}
+
+.btn-shine:hover::after {
+  left: 125%;
+}
+
+.btn-shine:active {
+  transform: scale(0.96);
+}
+
+/* Browser mockup frames */
+.browser-frame {
+  position: relative;
+  background: #121216;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 24px 55px -12px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.45s ease;
+}
+
+.project-card:hover .browser-frame {
+  transform: translateY(-7px);
+  border-color: rgba(245, 158, 11, 0.35);
+  box-shadow:
+    0 32px 65px -12px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(245, 158, 11, 0.14),
+    inset 0 1px 0 rgba(251, 191, 36, 0.25);
+}
+
+.project-card:hover .browser-img {
+  transform: scale(1.035);
+}
+
+.browser-img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Surface card gradient */
+.surface-card {
+  background: linear-gradient(155deg, #1b1916 0%, #141418 55%, #101013 100%);
+  border: 1px solid #27272a;
+}
+
+/* Chamfered process cards */
+.phase-card {
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s ease;
+}
+
+.phase-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 0% 0%,
+    rgba(245, 158, 11, 0.16) 0%,
+    transparent 58%
+  );
+  opacity: 0;
+  transition: opacity 0.38s ease;
+  pointer-events: none;
+}
+
+.phase-card:hover {
+  transform: translateY(-8px);
+}
+
+.phase-card:hover::before {
+  opacity: 1;
+}
+
+.phase-card-final {
+  background: linear-gradient(165deg, #fbbf24 0%, #f59e0b 45%, #d97706 100%);
+  color: #09090b;
+}
+
+.phase-card-final::before {
+  background: radial-gradient(
+    circle at 0% 0%,
+    rgba(255, 255, 255, 0.28) 0%,
+    transparent 60%
+  );
+}
+
+/* Service icon hover animations */
+.service-card:hover .icon-bar-1 {
+  transform: scaleX(1.18);
+}
+.service-card:hover .icon-bar-2 {
+  transform: translateX(3px);
+}
+.service-card:hover .icon-grid-accent {
+  transform: translate(2px, -2px);
+}
+.service-card:hover .icon-spark {
+  transform: scale(1.15) rotate(12deg);
+}
+
+.icon-bar-1,
+.icon-bar-2,
+.icon-grid-accent,
+.icon-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Form error shake */
+@keyframes shakeError {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shakeError 0.38s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-a,
+  .float-b,
+  .hero-sheen::before {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
