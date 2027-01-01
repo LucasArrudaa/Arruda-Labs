@@ -240,7 +240,7 @@ export function InteractiveCard3D() {
           >
             <img
               src="/arruda-card.jpg"
-              alt="Hello my name is Arruda — Senior Product Designer"
+              alt="Hello my name is Arruda — Product Designer"
               draggable={false}
               decoding="sync"
               className="w-full h-full object-cover select-none pointer-events-none"

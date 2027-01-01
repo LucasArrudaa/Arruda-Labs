@@ -1,5 +1,6 @@
 import { About } from "./components/About";
 import { Contact } from "./components/Contact";
+import { CursorAvatar } from "./components/CursorAvatar";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
@@ -25,6 +26,7 @@ export function App() {
         <Contact />
       </main>
       <Footer />
+      <CursorAvatar />
     </div>
   );
 }
