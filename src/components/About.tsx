@@ -1,4 +1,5 @@
 import { siteConfig } from "../data/siteConfig";
+import { BlueprintDivider } from "./BlueprintDivider";
 
 const studioPillars = [
   {
@@ -22,7 +23,7 @@ export function About() {
   return (
     <section
       id="sobre"
-      className="relative overflow-x-clip bg-[#0B0B0F] text-[#F4F4F5] py-24 lg:py-32 border-t border-[#27272A]/80"
+      className="relative overflow-x-clip bg-[#0B0B0F]/90 text-[#F4F4F5] py-24 lg:py-32 border-t border-[#27272A]/80"
     >
       <div
         aria-hidden="true"
@@ -30,6 +31,8 @@ export function About() {
       />
 
       <div className="relative z-10 max-w-[1220px] mx-auto px-6">
+        <BlueprintDivider index="04" label="ESTÚDIO" />
+
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Left: Studio bio */}
           <div className="min-w-0 lg:col-span-6 reveal">
@@ -65,11 +68,11 @@ export function About() {
           </div>
 
           {/* Right: Studio pillars */}
-          <div className="min-w-0 lg:col-span-6 space-y-4 reveal">
+          <div data-reveal-group className="min-w-0 lg:col-span-6 space-y-4">
             {studioPillars.map((pillar) => (
               <div
                 key={pillar.code}
-                className="surface-card rounded-2xl p-6 sm:p-7 transition-colors duration-300 hover:border-[#F59E0B]/45"
+                className="reveal-item surface-card rounded-2xl p-6 sm:p-7 transition-colors duration-300 hover:border-[#F59E0B]/45"
               >
                 <div className="flex items-start gap-4">
                   <span className="font-mono-label text-[12px] font-semibold tracking-[0.12em] text-[#FBBF24] bg-[#F59E0B]/10 border border-[#F59E0B]/25 rounded-lg px-2.5 py-1 shrink-0">

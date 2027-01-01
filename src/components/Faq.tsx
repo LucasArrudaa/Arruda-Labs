@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { siteConfig } from "../data/siteConfig";
+import { BlueprintDivider } from "./BlueprintDivider";
 
 export function Faq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -19,6 +20,8 @@ export function Faq() {
       />
 
       <div className="relative max-w-[1220px] mx-auto px-6">
+        <BlueprintDivider index="05" label="DÚVIDAS" />
+
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           <div className="lg:col-span-4 reveal lg:sticky lg:top-28">
             <h2 className="text-[38px] sm:text-[48px] lg:text-[56px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5]">

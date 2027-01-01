@@ -23,9 +23,21 @@
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background-color: var(--bg);
     color: var(--text);
-    scroll-behavior: smooth;
     overflow-x: clip;
     overscroll-behavior-x: none;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
   }
 
   body {
@@ -34,6 +46,20 @@
     background-color: var(--bg);
     color: var(--text);
   }
+}
+
+/* Subtle 1px architectural blueprint grid */
+.blueprint-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(
+    ellipse 85% 75% at 50% 45%,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.35) 75%,
+    transparent 100%
+  );
 }
 
 .font-mono-label {
@@ -275,18 +301,16 @@
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Scroll reveal */
-.reveal {
+/* Scroll reveal (orchestrated by GSAP ScrollTrigger) */
+.reveal,
+.reveal-item {
   opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
 
-.reveal.is-visible {
+.reveal.is-visible,
+.reveal-item.is-visible {
   opacity: 1;
-  transform: translateY(0);
 }
 
 /* Form error shake */
@@ -319,7 +343,8 @@
   .hero-sheen::before {
     animation: none;
   }
-  .reveal {
+  .reveal,
+  .reveal-item {
     opacity: 1;
     transform: none;
     transition: none;

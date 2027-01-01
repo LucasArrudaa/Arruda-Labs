@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { siteConfig, type ProjectItem } from "../data/siteConfig";
+import { BlueprintDivider } from "./BlueprintDivider";
 import { LogoMark } from "./Logo";
 
 function CustomSystemMockup() {
@@ -242,6 +243,8 @@ export function Projects() {
       )}
 
       <div className="max-w-[1220px] mx-auto px-6">
+        <BlueprintDivider index="02" label="CASES" />
+
         <div className="max-w-[740px] reveal">
           <h2 className="text-[36px] sm:text-[46px] lg:text-[56px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5] text-balance">
             {siteConfig.projects.heading}
@@ -302,8 +305,8 @@ export function Projects() {
         </a>
 
         {/* Two-column grid below */}
-        <div className="mt-6 grid lg:grid-cols-2 gap-6">
-          {secondary.map((project, idx) => {
+        <div data-reveal-group className="mt-6 grid lg:grid-cols-2 gap-6">
+          {secondary.map((project) => {
             const isLinked = Boolean(project.url);
 
             if (isLinked) {
@@ -318,8 +321,7 @@ export function Projects() {
                   onMouseLeave={handleMouseLeave}
                   onMouseDown={handleMouseDown}
                   onMouseUp={handleMouseUp}
-                  style={{ transitionDelay: `${idx * 90}ms` }}
-                  className={`reveal project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
+                  className={`reveal-item project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45 ${
                     hasFinePointer ? "cursor-none" : ""
                   }`}
                 >
@@ -350,8 +352,7 @@ export function Projects() {
             return (
               <article
                 key={project.id}
-                style={{ transitionDelay: `${idx * 90}ms` }}
-                className="reveal project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45"
+                className="reveal-item project-card surface-card min-w-0 flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-colors duration-300 hover:border-[#F59E0B]/45"
               >
                 <div>
                   <BrowserFrame project={project} />

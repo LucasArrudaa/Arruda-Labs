@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { getWhatsAppUrl, siteConfig } from "../data/siteConfig";
+import { setSmoothScrollPaused } from "../hooks/useSmoothScroll";
 import { Logo } from "./Logo";
 
 export function Navbar() {
@@ -63,8 +64,10 @@ export function Navbar() {
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    setSmoothScrollPaused(menuOpen);
     return () => {
       document.body.style.overflow = "";
+      setSmoothScrollPaused(false);
     };
   }, [menuOpen]);
 

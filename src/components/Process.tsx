@@ -1,4 +1,5 @@
 import { siteConfig } from "../data/siteConfig";
+import { BlueprintDivider } from "./BlueprintDivider";
 
 const stepHeights = [
   "lg:min-h-[260px]",
@@ -19,6 +20,8 @@ export function Process() {
       />
 
       <div className="relative max-w-[1220px] mx-auto px-6">
+        <BlueprintDivider index="03" label="PROCESSO" />
+
         <div className="max-w-[740px] reveal">
           <h2 className="text-[36px] sm:text-[46px] lg:text-[56px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5] text-balance">
             {siteConfig.process.heading}
@@ -29,15 +32,17 @@ export function Process() {
         </div>
 
         {/* Ascending staircase grid */}
-        <ol className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:items-end">
+        <ol
+          data-reveal-group
+          className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:items-end"
+        >
           {siteConfig.process.steps.map((step, idx) => {
             const isFinal = Boolean(step.highlight);
 
             return (
               <li
                 key={step.phase}
-                style={{ transitionDelay: `${idx * 85}ms` }}
-                className={`reveal phase-card flex flex-col justify-between p-7 sm:p-8 ${
+                className={`reveal-item phase-card flex flex-col justify-between p-7 sm:p-8 ${
                   stepHeights[idx]
                 } ${
                   isFinal

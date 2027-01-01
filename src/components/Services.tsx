@@ -1,4 +1,5 @@
 import { siteConfig, type ServiceItem } from "../data/siteConfig";
+import { BlueprintDivider } from "./BlueprintDivider";
 
 function ServiceIcon({ id }: { id: ServiceItem["id"] }) {
   if (id === "sites") {
@@ -131,6 +132,8 @@ export function Services() {
       />
 
       <div className="relative max-w-[1220px] mx-auto px-6">
+        <BlueprintDivider index="01" label="WEB & SISTEMAS" />
+
         <div className="max-w-[740px] reveal">
           <h2 className="text-[36px] sm:text-[46px] lg:text-[56px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#F4F4F5] text-balance">
             {siteConfig.services.heading}
@@ -140,12 +143,11 @@ export function Services() {
           </p>
         </div>
 
-        <div className="mt-14 grid md:grid-cols-3 gap-6">
-          {siteConfig.services.items.map((service, idx) => (
+        <div data-reveal-group className="mt-14 grid md:grid-cols-3 gap-6">
+          {siteConfig.services.items.map((service) => (
             <article
               key={service.id}
-              style={{ transitionDelay: `${idx * 80}ms` }}
-              className="reveal service-card surface-card rounded-2xl p-8 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F59E0B]/45"
+              className="reveal-item service-card surface-card rounded-2xl p-8 transition-colors duration-300 hover:-translate-y-1.5 hover:border-[#F59E0B]/45"
             >
               <div className="mb-7 inline-flex items-center justify-center rounded-xl bg-[#09090B]/70 border border-[#27272A] p-3">
                 <ServiceIcon id={service.id} />

@@ -8,17 +8,6 @@ export function Hero() {
       id="topo"
       className="relative overflow-hidden pt-28 pb-20 lg:pt-36 lg:pb-28 min-h-[min(88vh,860px)] flex items-center"
     >
-      {/* Subtle architectural dot backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)",
-          backgroundSize: "26px 26px",
-        }}
-      />
-
       {/* Ambient glow */}
       <div
         aria-hidden="true"
