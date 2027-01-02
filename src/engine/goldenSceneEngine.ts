@@ -64,14 +64,23 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
     `
   uniform sampler2D uFoto,uMapa,uTxt,uGl,uCalor; uniform vec2 uRes; out vec4 o;
   const vec3 preto=vec3(.035,.033,.038), creme=vec3(1.,.955,.86), ouroTxt=vec3(.98,.72,.16);
-  vec2 quadro(vec2 p){return vec2(p.x/(uH*F),-p.y/uH)*.5+.5;}
+  vec2 quadro(vec2 p){
+    float yOff = uAsp <= 1.0 ? 0.18 : 0.0;
+    return vec2(p.x/(uH*F),-(p.y + yOff)/uH)*.5+.5;
+  }
   vec3 compor(vec2 p,bool cen){
     vec2 uv=quadro(p); float m=smoothstep(.15,.75,texture(uMapa,uv).r); vec3 f=texture(uFoto,uv).rgb, c;
     if(cen){
       vec3 fundo=f*.56; fundo=mix(vec3(dot(fundo,vec3(.3,.6,.1))),fundo,1.1);
       vec2 t=texture(uTxt,vec2(p.x/uAsp,p.y)*.5+.5).rg;
-      vec3 corLetra = p.x > 0.0 ? ouroTxt : creme;
-      c=mix(mix(mix(fundo,corLetra,t.r),f*1.04,m),ouroTxt,t.g);
+      if(uAsp > 1.0){
+        vec3 corLetra = p.x > 0.0 ? ouroTxt : creme;
+        c=mix(mix(mix(fundo,corLetra,t.r),f*1.04,m),ouroTxt,t.g);
+      } else {
+        c=mix(fundo,f*1.04,m);
+        c=mix(c,creme,t.r);
+        c=mix(c,ouroTxt,t.g);
+      }
       c*=1.-.80*smoothstep(-.08,-1.,p.y)*(1.-t.g); c*=1.-.38*smoothstep(.55,1.,p.y)*(1.-t.r);
     } else c=mix(preto,f*1.04*(1.-.80*smoothstep(-.08,-1.,p.y)),m);
     return c;}
@@ -115,7 +124,8 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
   void main(){
     vec3 Q,cor; float lum,alfa,tam,ouro=1.;
     if(uWall<.5){
-      vec2 h=vec2((aUV.x*2.-1.)*uH*F,(1.-aUV.y*2.)*uH); ivec2 cel=ivec2(floor(aUV*G));
+      float yOff = uAsp <= 1.0 ? 0.18 : 0.0;
+      vec2 h=vec2((aUV.x*2.-1.)*uH*F,(1.-aUV.y*2.)*uH - yOff); ivec2 cel=ivec2(floor(aUV*G));
       float solto=uWave*1.22-limiar(cel,aM.y>.5);
       vec2 t=texture(uTxt,vec2(h.x/uAsp,h.y)*.5+.5).rg; float letra=max(t.r,t.g)*(1.-aM.y);
       float mR=smoothstep(0.,.2,solto), mB=smoothstep(aR.x*.5,aR.x*.5+.5,uPC);
@@ -306,14 +316,15 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
     };
 
     if (asp > 1) {
-      // Lucas's head sits directly between LUCAS and ARRUDA!
+      // Desktop / landscape tablet: Lucas's head sits directly between LUCAS and ARRUDA
       const meio = (0.102 * H * F) / asp;
       const m = 0.028;
       por("LUCAS", "#f00", m, 0.5 - meio, 0.55, 0.34);
       por("ARRUDA", "#f00", 0.5 + meio, 1 - m, 0.55, 0.34);
     } else {
-      por("LUCAS", "#f00", 0.06, 0.94, 0.27, 0.16);
-      por("ARRUDA", "#0f0", 0.06, 0.94, 0.655, 0.13);
+      // Mobile / portrait tablet: LUCAS cleanly above hair, ARRUDA cleanly below chin
+      por("LUCAS", "#f00", 0.14, 0.86, 0.195, 0.098);
+      por("ARRUDA", "#0f0", 0.10, 0.90, 0.73, 0.108);
     }
 
     if (tex.txt) gl.deleteTexture(tex.txt);
