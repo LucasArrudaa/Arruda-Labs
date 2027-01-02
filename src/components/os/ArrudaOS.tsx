@@ -8,6 +8,7 @@ import {
   ArrowUp,
   Briefcase,
   FolderKanban,
+  Gamepad2,
   Mail,
   Maximize2,
   Minimize2,
@@ -20,6 +21,7 @@ import {
 import { LogoMark } from "../Logo";
 import { siteConfig } from "../../data/siteConfig";
 import { AboutApp } from "./AboutApp";
+import { BitsGameApp } from "./BitsGameApp";
 import { ContactApp } from "./ContactApp";
 import { ProcessApp } from "./ProcessApp";
 import { ProjectsApp } from "./ProjectsApp";
@@ -66,6 +68,11 @@ const APP_META: Record<
     shortLabel: "Terminal",
     icon: Terminal,
   },
+  bits: {
+    label: "Caça-bits · Mini-game",
+    shortLabel: "Caça-bits",
+    icon: Gamepad2,
+  },
 };
 
 const APP_ORDER: OsAppId[] = [
@@ -74,6 +81,7 @@ const APP_ORDER: OsAppId[] = [
   "contact",
   "about",
   "terminal",
+  "bits",
 ];
 
 const BOOT_LINES = [
@@ -148,6 +156,18 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       y: 52,
       width: 660,
       height: 430,
+    },
+    bits: {
+      id: "bits",
+      title: APP_META.bits.label,
+      isOpen: false,
+      isMinimized: false,
+      isMaximized: false,
+      zIndex: 5,
+      x: 260,
+      y: 24,
+      width: 500,
+      height: 560,
     },
   };
 }
@@ -323,6 +343,8 @@ export function ArrudaOS({
         );
       case "terminal":
         return <TerminalApp onOpenApp={openApp} />;
+      case "bits":
+        return <BitsGameApp />;
     }
   };
 
@@ -346,21 +368,15 @@ export function ArrudaOS({
           isPoweredOn ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
       >
-        <div className="space-y-2 sm:space-y-3">
+        <div className="space-y-3 sm:space-y-4">
           <div className="flex items-center gap-3 pb-2">
             <LogoMark size={30} withFrame />
-            <span
-              className="text-2xl font-extrabold tracking-wider text-[#FBBF24] sm:text-4xl"
-              style={{ fontFamily: '"Handjet", monospace' }}
-            >
+            <span className="font-mono-label text-xl font-bold tracking-[0.12em] text-[#FBBF24] sm:text-3xl">
               ARRUDA OS 2.0 GOLD
             </span>
           </div>
 
-          <pre
-            className="text-base leading-snug font-semibold whitespace-pre-wrap text-[#F59E0B] sm:text-2xl"
-            style={{ fontFamily: '"Handjet", monospace' }}
-          >
+          <pre className="font-mono-label text-xs leading-relaxed font-medium whitespace-pre-wrap text-[#F59E0B] sm:text-lg">
             {BOOT_LINES.slice(0, visibleBootLines).join("\n")}
           </pre>
         </div>

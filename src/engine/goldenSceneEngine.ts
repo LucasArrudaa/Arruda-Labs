@@ -80,7 +80,7 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
     vec2 cc=((vec2(c)+.5)/G*2.-1.)*vec2(uH*F,-uH);
     float w=uWave*1.22, m=smoothstep(.15,.75,texture(uMapa,uv).r), e=limiar(c,false)-w; bool cen=e>0.;
     if(!cen&&(m<.02||limiar(c,true)<=w)){o=vec4(preto,1.);return;}
-    float fase=texelFetch(uCalor,c,0).r;
+    float fase=0.0;
     if(m>.3&&uWave>0.){
       float y=(float(c.y)+.5)/G.y, conv=y<.42?.57+.14*(.42-y)+.05*hash(c):.2+.52*(1.-y)+.1*hash(c/5)+.07*hash(c);
       float varre=smoothstep(.05,0.,abs(y-1.1+1.3*fract(uT*.22)))*smoothstep(0.,.12,w)*.4*step(.35,hash(c+int(uT*8.)));
@@ -274,7 +274,7 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
 
   function nome() {
     if (!gl || !cv) return;
-    const s = Math.min(1, 1600 / Math.max(1, cv.width));
+    const s = Math.min(1, 2400 / Math.max(1, cv.width));
     const w = Math.max(2, Math.round(cv.width * s));
     const h = Math.max(2, Math.round(cv.height * s));
     const [c, x] = tela2d(w, h);
@@ -290,12 +290,16 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
       base: number,
       alt: number
     ) => {
-      x.font = '800 400px Handjet, "Arial Narrow", sans-serif';
+      x.font = '400 420px "Bebas Neue", "Inter", sans-serif';
       const m = x.measureText(txt);
       const mw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const targetW = (x1 - x0) * w;
+      const targetH = alt * h;
+      const scaleX = targetW / mw;
+      const scaleY = targetH / m.actualBoundingBoxAscent;
       x.save();
       x.translate(x0 * w, base * h);
-      x.scale(((x1 - x0) * w) / mw, (alt * h) / m.actualBoundingBoxAscent);
+      x.scale(scaleX, scaleY);
       x.fillStyle = cor;
       x.fillText(txt, m.actualBoundingBoxLeft, 0);
       x.restore();
@@ -303,13 +307,13 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
 
     if (asp > 1) {
       // Lucas's head sits directly between LUCAS and ARRUDA!
-      const meio = (0.062 * H * F) / asp;
+      const meio = (0.102 * H * F) / asp;
       const m = 0.028;
-      por("LUCAS", "#f00", m, 0.5 - meio, 0.53, 0.36);
-      por("ARRUDA", "#f00", 0.5 + meio, 1 - m, 0.53, 0.36);
+      por("LUCAS", "#f00", m, 0.5 - meio, 0.55, 0.34);
+      por("ARRUDA", "#f00", 0.5 + meio, 1 - m, 0.55, 0.34);
     } else {
-      por("LUCAS", "#f00", 0.06, 0.94, 0.27, 0.165);
-      por("ARRUDA", "#0f0", 0.06, 0.94, 0.655, 0.135);
+      por("LUCAS", "#f00", 0.06, 0.94, 0.27, 0.16);
+      por("ARRUDA", "#0f0", 0.06, 0.94, 0.655, 0.13);
     }
 
     if (tex.txt) gl.deleteTexture(tex.txt);
@@ -588,7 +592,7 @@ export function createGoldenSceneEngine(): GoldenSceneEngine {
       imagem(src.foto),
       imagem(src.mapa),
       Promise.race([
-        document.fonts.load("800 100px Handjet", "LUCASRD"),
+        document.fonts.load('400 120px "Bebas Neue"', "LUCASRD"),
         new Promise((res) => setTimeout(res, 2500)),
       ]).catch(() => 0),
     ]);

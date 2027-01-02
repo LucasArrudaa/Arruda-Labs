@@ -15,7 +15,7 @@ const INITIAL_LINES: TerminalLine[] = [
   { type: "accent", text: "Arruda OS [Versão 2.0 Gold] — Terminal Interativo" },
   {
     type: "output",
-    text: 'Digite "help" para ver os comandos disponíveis (ex: projetos, contato, sobre).',
+    text: 'Digite "ajuda" para ver os comandos (ex: jogar, projetos, bits lucas, contato).',
   },
 ];
 
@@ -29,7 +29,10 @@ export function TerminalApp({ onOpenApp }: TerminalAppProps) {
   }, [lines]);
 
   const runCommand = (raw: string) => {
-    const cmd = raw.trim().toLowerCase();
+    const trimmed = raw.trim();
+    const [firstWord = "", ...rest] = trimmed.split(/\s+/);
+    const cmd = firstWord.toLowerCase();
+    const arg = rest.join(" ");
     const next: TerminalLine[] = [...lines, { type: "input", text: raw }];
 
     if (!cmd) {
@@ -37,7 +40,7 @@ export function TerminalApp({ onOpenApp }: TerminalAppProps) {
       return;
     }
 
-    if (cmd === "clear" || cmd === "cls") {
+    if (cmd === "clear" || cmd === "cls" || cmd === "limpar") {
       setLines([]);
       return;
     }
@@ -45,14 +48,34 @@ export function TerminalApp({ onOpenApp }: TerminalAppProps) {
     if (cmd === "help" || cmd === "ajuda") {
       next.push(
         { type: "accent", text: "Comandos disponíveis:" },
-        { type: "output", text: "  projetos   — Lista e abre os sistemas desenvolvidos" },
-        { type: "output", text: "  mstore     — Inspeciona o sistema M.store" },
-        { type: "output", text: "  planilha   — Inspeciona o sistema Planilha Arruda" },
-        { type: "output", text: "  air        — Inspeciona o projeto Air Strings" },
-        { type: "output", text: "  contato    — Exibe WhatsApp, e-mail, Instagram e GitHub" },
-        { type: "output", text: "  sobre      — Abre o perfil de Lucas Arruda" },
-        { type: "output", text: "  clear      — Limpa o terminal" }
+        { type: "output", text: "  jogar          — Abre o mini-game Caça-bits (cobrinha dourada)" },
+        { type: "output", text: "  bits <texto>   — Converte texto em binário (ex: bits lucas)" },
+        { type: "output", text: "  projetos       — Lista e abre os sistemas desenvolvidos" },
+        { type: "output", text: "  mstore         — Inspeciona o sistema M.store" },
+        { type: "output", text: "  planilha       — Inspeciona o sistema Planilha Arruda" },
+        { type: "output", text: "  air            — Inspeciona o projeto Air Strings" },
+        { type: "output", text: "  contato        — Exibe WhatsApp, e-mail, Instagram e GitHub" },
+        { type: "output", text: "  sobre          — Abre o perfil de Lucas Arruda" },
+        { type: "output", text: "  sudo contratar — Atalho especial de orçamento" },
+        { type: "output", text: "  limpar         — Limpa o terminal" }
       );
+    } else if (
+      cmd === "jogar" ||
+      cmd === "game" ||
+      cmd === "snake" ||
+      cmd === "caca-bits" ||
+      (cmd === "bits" && !arg)
+    ) {
+      next.push({
+        type: "accent",
+        text: "Iniciando Caça-bits... Coma 8 bits dourados para decodificar cada letra de ARRUDA LABS!",
+      });
+      onOpenApp("bits");
+    } else if (cmd === "bits" && arg) {
+      const bin = [...new TextEncoder().encode(arg.slice(0, 64))]
+        .map((b) => b.toString(2).padStart(8, "0"))
+        .join(" ");
+      next.push({ type: "accent", text: bin });
     } else if (cmd === "projetos" || cmd === "ls") {
       siteConfig.projects.items.forEach((p) => {
         next.push({
@@ -80,16 +103,29 @@ export function TerminalApp({ onOpenApp }: TerminalAppProps) {
         { type: "output", text: `  GitHub   : ${siteConfig.contact.githubUrl}` }
       );
       onOpenApp("contact");
-    } else if (cmd === "sobre" || cmd === "whoami") {
+    } else if (cmd === "sobre" || cmd === "quem" || cmd === "whoami") {
       next.push({
         type: "output",
         text: `${siteConfig.owner.name} — ${siteConfig.owner.role} (${siteConfig.owner.location})`,
       });
       onOpenApp("about");
+    } else if (cmd === "sudo") {
+      if (/contratar/i.test(arg)) {
+        next.push({
+          type: "accent",
+          text: "Permissão concedida. Abrindo Contato & Orçamento...",
+        });
+        onOpenApp("contact");
+      } else {
+        next.push({
+          type: "output",
+          text: "Aqui o sudo só serve para uma coisa: sudo contratar lucas",
+        });
+      }
     } else {
       next.push({
         type: "output",
-        text: `Comando não reconhecido: "${raw}". Digite "help" para ajuda.`,
+        text: `Comando não reconhecido: "${raw}". Digite "ajuda" para ver os comandos.`,
       });
     }
 
@@ -132,7 +168,7 @@ export function TerminalApp({ onOpenApp }: TerminalAppProps) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="help, projetos, contato..."
+          placeholder="ajuda, jogar, projetos, contato..."
           aria-label="Comando do terminal"
           className="w-full bg-transparent text-[#F4F4F5] placeholder-[#52525B] outline-none"
         />

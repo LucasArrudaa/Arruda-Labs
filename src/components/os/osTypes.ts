@@ -1,4 +1,10 @@
-export type OsAppId = "projects" | "contact" | "process" | "about" | "terminal";
+export type OsAppId =
+  | "projects"
+  | "contact"
+  | "process"
+  | "about"
+  | "terminal"
+  | "bits";
 
 export interface OsWindowState {
   id: OsAppId;

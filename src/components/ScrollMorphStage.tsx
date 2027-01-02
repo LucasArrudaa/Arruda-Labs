@@ -50,6 +50,7 @@ export function ScrollMorphStage() {
   const osWrapRef = useRef<HTMLDivElement>(null);
   const falaRefs = useRef<(HTMLElement | null)[]>([]);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const cursorLightRef = useRef<HTMLDivElement>(null);
 
   const [ready, setReady] = useState(false);
   const [noWebGL, setNoWebGL] = useState(false);
@@ -129,20 +130,39 @@ export function ScrollMorphStage() {
     let media = 16;
     let lentos = 0;
 
-    const mouse = { x: 0, y: 0, ax: 0, ay: 0, vivo: false };
-    let rx: number | undefined;
-    let ry: number | undefined;
+    const mouse = {
+      x: 0,
+      y: 0,
+      ax: 0,
+      ay: 0,
+      px: -200,
+      py: -200,
+      apx: -200,
+      apy: -200,
+      vivo: false,
+    };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
+      if (!mouse.vivo) {
+        mouse.px = e.clientX;
+        mouse.py = e.clientY;
+      }
       mouse.vivo = true;
+      mouse.apx = e.clientX;
+      mouse.apy = e.clientY;
       mouse.ax = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.ay = 1 - (e.clientY / window.innerHeight) * 2;
+    };
+
+    const onPointerLeave = () => {
+      mouse.vivo = false;
     };
 
     const cancelFlight = () => cancelAnimationFrame(viajeRef.current);
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onPointerLeave);
     window.addEventListener("wheel", cancelFlight, { passive: true });
     window.addEventListener("touchstart", cancelFlight, { passive: true });
 
@@ -181,20 +201,17 @@ export function ScrollMorphStage() {
 
       mouse.x += (mouse.ax - mouse.x) * (1 - Math.exp(-dt * 8));
       mouse.y += (mouse.ay - mouse.y) * (1 - Math.exp(-dt * 8));
+      mouse.px += (mouse.apx - mouse.px) * (1 - Math.exp(-dt * 18));
+      mouse.py += (mouse.apy - mouse.py) * (1 - Math.exp(-dt * 18));
 
-      // Interactive golden bit-decoding cursor heat-map on the fullscreen photo
-      const zoom0 = calmo ? 1 : 1 + 0.1 * sua(0, 0.24, p);
-      if (!calmo && !semGL && p < 0.3) {
-        const x =
-          ((mouse.vivo ? mouse.x : Math.sin(t * 0.55) * 0.7) * asp) / zoom0;
-        const y =
-          (mouse.vivo ? mouse.y : -0.15 + Math.sin(t * 0.9) * 0.4) / zoom0;
-        if (t > 0.6) {
-          engine.aquecer(rx ?? x, ry ?? y, x, y, dt);
-          rx = x;
-          ry = y;
-        }
+      // Fine golden light following cursor
+      const lightEl = cursorLightRef.current;
+      if (lightEl) {
+        lightEl.style.opacity = mouse.vivo ? "1" : "0";
+        lightEl.style.transform = `translate3d(${mouse.px}px, ${mouse.py}px, 0)`;
       }
+
+      const zoom0 = calmo ? 1 : 1 + 0.1 * sua(0, 0.24, p);
 
       // Hero overlay fade
       const abertura = aberturaRef.current;
@@ -318,6 +335,7 @@ export function ScrollMorphStage() {
       window.clearTimeout(resizeTimer);
       ro.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onPointerLeave);
       window.removeEventListener("wheel", cancelFlight);
       window.removeEventListener("touchstart", cancelFlight);
       engine.destruir();
@@ -428,8 +446,7 @@ export function ScrollMorphStage() {
             <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
               <span
                 aria-hidden="true"
-                className="text-3xl leading-none font-extrabold tracking-wider text-[#FBBF24] drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] sm:text-5xl"
-                style={{ fontFamily: '"Handjet", monospace' }}
+                className="font-mono-label text-2xl leading-none font-bold tracking-[0.14em] text-[#FBBF24] drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] sm:text-3xl"
               >
                 {bitsText}
               </span>
@@ -457,13 +474,12 @@ export function ScrollMorphStage() {
             }`}
           >
             <h2
-              className={`font-bold tracking-tight text-[#FEF3C7] drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] ${
+              className={`font-extrabold tracking-[-0.03em] text-[#FEF3C7] drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] ${
                 f.align === "top"
-                  ? "text-4xl leading-none sm:text-6xl"
-                  : "text-4xl leading-[0.92] sm:text-6xl lg:text-7xl"
+                  ? "text-3xl leading-tight sm:text-5xl"
+                  : "text-3xl leading-[1.04] sm:text-5xl lg:text-[56px]"
               }`}
               style={{
-                fontFamily: '"Handjet", sans-serif',
                 clipPath: "inset(0 0 var(--corte, 0%) 0)",
                 transform:
                   f.align === "top"
@@ -502,6 +518,26 @@ export function ScrollMorphStage() {
             requestedApp={requestedApp}
             onScrollToTop={voltarAoTopo}
           />
+        </div>
+
+        {/* Fine golden light following cursor */}
+        <div
+          ref={cursorLightRef}
+          aria-hidden="true"
+          style={{
+            opacity: 0,
+            transform: "translate3d(-200px, -200px, 0)",
+          }}
+          className="pointer-events-none fixed top-0 left-0 z-50 -mt-24 -ml-24 hidden h-48 w-48 items-center justify-center transition-opacity duration-300 will-change-transform md:flex"
+        >
+          <div
+            className="h-full w-full rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(254, 243, 199, 0.22) 0%, rgba(245, 158, 11, 0.10) 24%, rgba(245, 158, 11, 0.02) 55%, transparent 72%)",
+            }}
+          />
+          <span className="absolute h-1.5 w-1.5 rounded-full bg-[#FEF3C7] shadow-[0_0_12px_3px_rgba(245,158,11,0.75)]" />
         </div>
 
         {/* Thin golden scroll progress hairline */}
