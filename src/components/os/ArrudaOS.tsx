@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   ArrowUp,
   Briefcase,
@@ -22,7 +27,9 @@ import { TerminalApp } from "./TerminalApp";
 import type { OsAppId, OsWindowState } from "./osTypes";
 
 interface ArrudaOSProps {
-  isInteractive: boolean;
+  isPoweredOn: boolean;
+  bootProgress: number;
+  requestedApp?: OsAppId | null;
   onScrollToTop: () => void;
 }
 
@@ -69,6 +76,17 @@ const APP_ORDER: OsAppId[] = [
   "terminal",
 ];
 
+const BOOT_LINES = [
+  "ARRUDA-BIOS v2.0 GOLD · CAMPINA GRANDE, PB",
+  "CPU: LUCAS ARRUDA FULL-STACK CORE @ 100%",
+  "MEM: 72,000 GOLDEN PARTICLES ............ OK",
+  "MNT: /sistemas/mstore ................... OK",
+  "MNT: /sistemas/planilha-arruda .......... OK",
+  "MNT: /sistemas/air-strings .............. OK",
+  "NET: WHATSAPP + EMAIL + GITHUB .......... READY",
+  "BOOT: INICIALIZANDO ARRUDA OS 2.0 GOLD...",
+];
+
 function createInitialWindows(): Record<OsAppId, OsWindowState> {
   return {
     projects: {
@@ -78,10 +96,10 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       isMinimized: false,
       isMaximized: false,
       zIndex: 10,
-      x: 112,
-      y: 12,
-      width: 840,
-      height: 520,
+      x: 124,
+      y: 18,
+      width: 860,
+      height: 540,
     },
     process: {
       id: "process",
@@ -90,10 +108,10 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       isMinimized: false,
       isMaximized: false,
       zIndex: 9,
-      x: 136,
-      y: 18,
-      width: 790,
-      height: 505,
+      x: 152,
+      y: 26,
+      width: 810,
+      height: 520,
     },
     contact: {
       id: "contact",
@@ -102,10 +120,10 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       isMinimized: false,
       isMaximized: false,
       zIndex: 8,
-      x: 158,
-      y: 22,
-      width: 750,
-      height: 500,
+      x: 176,
+      y: 34,
+      width: 770,
+      height: 520,
     },
     about: {
       id: "about",
@@ -114,10 +132,10 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       isMinimized: false,
       isMaximized: false,
       zIndex: 7,
-      x: 180,
-      y: 26,
-      width: 700,
-      height: 480,
+      x: 196,
+      y: 42,
+      width: 710,
+      height: 495,
     },
     terminal: {
       id: "terminal",
@@ -126,15 +144,20 @@ function createInitialWindows(): Record<OsAppId, OsWindowState> {
       isMinimized: false,
       isMaximized: false,
       zIndex: 6,
-      x: 204,
-      y: 34,
-      width: 650,
-      height: 420,
+      x: 220,
+      y: 52,
+      width: 660,
+      height: 430,
     },
   };
 }
 
-export function ArrudaOS({ isInteractive, onScrollToTop }: ArrudaOSProps) {
+export function ArrudaOS({
+  isPoweredOn,
+  bootProgress,
+  requestedApp,
+  onScrollToTop,
+}: ArrudaOSProps) {
   const [windows, setWindows] = useState<Record<OsAppId, OsWindowState>>(
     createInitialWindows
   );
@@ -149,7 +172,6 @@ export function ArrudaOS({ isInteractive, onScrollToTop }: ArrudaOSProps) {
   const [clock, setClock] = useState("");
   const desktopRef = useRef<HTMLDivElement>(null);
 
-  // Live clock in Brazil time
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
@@ -180,6 +202,12 @@ export function ArrudaOS({ isInteractive, onScrollToTop }: ArrudaOSProps) {
     }));
     setActiveApp(id);
   };
+
+  useEffect(() => {
+    if (requestedApp) {
+      openApp(requestedApp);
+    }
+  }, [requestedApp]);
 
   const focusApp = (id: OsAppId) => {
     zCounterRef.current += 1;
@@ -232,7 +260,6 @@ export function ArrudaOS({ isInteractive, onScrollToTop }: ArrudaOSProps) {
     openApp("contact");
   };
 
-  // Drag handler for desktop windows
   const startDrag = (id: OsAppId, e: ReactPointerEvent<HTMLDivElement>) => {
     if (windows[id].isMaximized) return;
     if ((e.target as HTMLElement).closest("button")) return;
@@ -299,279 +326,283 @@ export function ArrudaOS({ isInteractive, onScrollToTop }: ArrudaOSProps) {
     }
   };
 
+  const visibleBootLines = Math.max(
+    1,
+    Math.min(BOOT_LINES.length, Math.ceil(bootProgress * BOOT_LINES.length))
+  );
+
   return (
     <div
-      className={`mx-auto flex h-full w-full max-w-[1260px] flex-col items-center justify-center px-2 py-2 sm:px-5 sm:py-4 ${
-        isInteractive ? "pointer-events-auto" : "pointer-events-none"
+      className={`relative flex h-full w-full flex-col overflow-hidden transition-colors duration-500 ${
+        isPoweredOn
+          ? "pointer-events-auto bg-[#09090B]/45"
+          : "pointer-events-none bg-[#0D0B07]"
       }`}
     >
-      {/* Sleek anodized monitor hardware bezel */}
-      <div className="relative flex h-[92vh] max-h-[820px] w-full flex-col overflow-hidden rounded-[22px] border border-[#F59E0B]/35 bg-[#121216] p-[6px] shadow-[0_30px_110px_rgba(0,0,0,0.92),0_0_65px_rgba(245,158,11,0.14)] sm:rounded-[28px] sm:p-[10px]">
-        {/* Top bezel camera dot */}
-        <div className="pointer-events-none absolute top-[3px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 sm:top-[4px]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#27272A] ring-1 ring-white/10" />
-          <span className="h-1 w-1 rounded-full bg-[#F59E0B]/70" />
-        </div>
-
-        {/* Display screen */}
-        <div className="relative flex flex-1 flex-col overflow-hidden rounded-[16px] border border-white/10 bg-[#09090B] sm:rounded-[18px]">
-          {/* Subtle gold ambient wallpaper glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 68% 55% at 52% 18%, rgba(245, 158, 11, 0.13) 0%, rgba(217, 119, 6, 0.04) 45%, rgba(9, 9, 11, 0.98) 100%)",
-            }}
-          />
-
-          {/* OS Top Menu Bar */}
-          <header className="relative z-30 flex h-10 shrink-0 items-center justify-between border-b border-white/10 bg-[#0D0D11]/90 px-3 backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <LogoMark size={20} withFrame={false} />
-                <span className="text-xs font-bold tracking-tight text-[#F4F4F5]">
-                  {siteConfig.brand.osName}
-                </span>
-              </div>
-
-              <span className="hidden h-3.5 w-px bg-white/15 sm:block" />
-
-              <nav
-                aria-label="Menu do Arruda OS"
-                className="hidden items-center gap-1 md:flex"
-              >
-                {APP_ORDER.map((id) => {
-                  const isFocused = activeApp === id && windows[id].isOpen;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => openApp(id)}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                        isFocused
-                          ? "bg-[#F59E0B]/18 text-[#FBBF24]"
-                          : "text-[#A1A1AA] hover:bg-white/6 hover:text-[#F4F4F5]"
-                      }`}
-                    >
-                      {APP_META[id].shortLabel}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onScrollToTop}
-                className="inline-flex items-center gap-1 rounded-md border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2 py-1 text-[11px] font-semibold text-[#FBBF24] transition hover:bg-[#F59E0B]/20"
-              >
-                <ArrowUp className="h-3 w-3" />
-                <span className="hidden sm:inline">Voltar ao Lucas</span>
-                <span className="sm:hidden">Topo</span>
-              </button>
-
-              <div className="hidden items-center gap-1.5 text-[11px] text-[#A1A1AA] sm:flex">
-                <Wifi className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="font-mono-label text-[#E4E4E7]">{clock}</span>
-              </div>
-            </div>
-          </header>
-
-          {/* Desktop Workspace */}
-          <div
-            ref={desktopRef}
-            className="relative flex-1 overflow-hidden"
-          >
-            {/* Desktop icons (visible on md+ screens) */}
-            <div className="absolute top-4 left-3 z-10 hidden flex-col gap-3 md:flex">
-              {APP_ORDER.map((id) => {
-                const Icon = APP_META[id].icon;
-                const isOpen = windows[id].isOpen && !windows[id].isMinimized;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => openApp(id)}
-                    className="group flex w-[84px] flex-col items-center gap-1.5 rounded-xl p-2 text-center transition hover:bg-white/[0.06]"
-                  >
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl border transition ${
-                        isOpen
-                          ? "border-[#F59E0B]/55 bg-[#F59E0B]/18 text-[#FBBF24] shadow-[0_0_20px_rgba(245,158,11,0.2)]"
-                          : "border-white/12 bg-[#141418]/90 text-[#E4E4E7] group-hover:border-[#F59E0B]/40 group-hover:text-[#FBBF24]"
-                      }`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="text-[11px] leading-tight font-medium text-[#E4E4E7] drop-shadow">
-                      {APP_META[id].shortLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* DESKTOP WINDOW LAYER (md+) */}
-            <div className="hidden h-full w-full md:block">
-              {APP_ORDER.map((id) => {
-                const win = windows[id];
-                if (!win.isOpen || win.isMinimized) return null;
-                const Icon = APP_META[id].icon;
-                const isActive = activeApp === id;
-
-                const style = win.isMaximized
-                  ? {
-                      left: 8,
-                      top: 8,
-                      right: 8,
-                      bottom: 8,
-                      zIndex: win.zIndex,
-                    }
-                  : {
-                      left: win.x,
-                      top: win.y,
-                      width: `min(${win.width}px, calc(100% - 130px))`,
-                      height: `min(${win.height}px, calc(100% - 28px))`,
-                      zIndex: win.zIndex,
-                    };
-
-                return (
-                  <section
-                    key={id}
-                    aria-label={win.title}
-                    onPointerDown={() => focusApp(id)}
-                    style={style}
-                    className={`absolute flex flex-col overflow-hidden rounded-2xl border bg-[#0C0C0F]/95 backdrop-blur-xl transition-shadow ${
-                      isActive
-                        ? "border-[#F59E0B]/40 shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_0_1px_rgba(245,158,11,0.12)]"
-                        : "border-white/12 shadow-[0_14px_40px_rgba(0,0,0,0.65)]"
-                    }`}
-                  >
-                    {/* Draggable Window Titlebar */}
-                    <div
-                      onPointerDown={(e) => startDrag(id, e)}
-                      className="flex h-10 shrink-0 cursor-grab items-center justify-between border-b border-white/10 bg-[#141419] px-3.5 select-none active:cursor-grabbing"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => closeApp(id)}
-                            aria-label={`Fechar ${win.title}`}
-                            className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-rose-500/85 text-transparent transition hover:text-[#09090B]"
-                          >
-                            <X className="h-2.5 w-2.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => minimizeApp(id)}
-                            aria-label={`Minimizar ${win.title}`}
-                            className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400/85 text-transparent transition hover:text-[#09090B]"
-                          >
-                            <Minus className="h-2.5 w-2.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleMaximizeApp(id)}
-                            aria-label={`Maximizar ${win.title}`}
-                            className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400/85 text-transparent transition hover:text-[#09090B]"
-                          >
-                            {win.isMaximized ? (
-                              <Minimize2 className="h-2 w-2" />
-                            ) : (
-                              <Maximize2 className="h-2 w-2" />
-                            )}
-                          </button>
-                        </div>
-
-                        <div className="ml-2 flex items-center gap-1.5 text-xs font-semibold text-[#E4E4E7]">
-                          <Icon className="h-3.5 w-3.5 text-[#F59E0B]" />
-                          <span>{win.title}</span>
-                        </div>
-                      </div>
-
-                      <span className="font-mono-label text-[10px] text-[#71717A]">
-                        arruda://os/{id}
-                      </span>
-                    </div>
-
-                    {/* Scrollable Window Body (isolated from Lenis page scroll) */}
-                    <div
-                      data-lenis-prevent
-                      className="min-h-0 flex-1 overflow-hidden overscroll-contain"
-                    >
-                      {renderAppContent(id)}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-
-            {/* MOBILE / TABLET FULLSCREEN APP LAYER (< md) */}
-            <div
-              data-lenis-prevent
-              className="h-full w-full overflow-hidden overscroll-contain md:hidden"
+      {/* GOLDEN BOOT SCREEN (visible locked in 3D perspective on the monitor while zooming in!) */}
+      <div
+        aria-hidden={isPoweredOn}
+        className={`absolute inset-0 z-40 flex flex-col justify-between border-2 border-[#F59E0B]/60 bg-[#0B0905] p-6 transition-opacity duration-500 sm:p-12 ${
+          isPoweredOn ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
+      >
+        <div className="space-y-2 sm:space-y-3">
+          <div className="flex items-center gap-3 pb-2">
+            <LogoMark size={30} withFrame />
+            <span
+              className="text-2xl font-extrabold tracking-wider text-[#FBBF24] sm:text-4xl"
+              style={{ fontFamily: '"Handjet", monospace' }}
             >
-              {renderAppContent(activeApp)}
-            </div>
+              ARRUDA OS 2.0 GOLD
+            </span>
           </div>
 
-          {/* Bottom Frosted Dock */}
-          <footer className="relative z-30 flex shrink-0 items-center justify-center border-t border-white/10 bg-[#0D0D11]/90 px-2 py-2 backdrop-blur-md">
-            <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-[#15151B]/95 px-2.5 py-1.5 shadow-lg sm:gap-2">
-              {APP_ORDER.map((id) => {
-                const Icon = APP_META[id].icon;
-                const isOpen = windows[id].isOpen;
-                const isFocused = activeApp === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => openApp(id)}
-                    title={APP_META[id].label}
-                    className={`group relative flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 ${
-                      isFocused
-                        ? "bg-[#F59E0B]/20 text-[#FBBF24]"
-                        : "text-[#A1A1AA] hover:bg-white/8 hover:text-[#F4F4F5]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="hidden text-[11px] sm:inline">
-                      {APP_META[id].shortLabel}
-                    </span>
-                    {isOpen && (
-                      <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#F59E0B]" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </footer>
+          <pre
+            className="text-base leading-snug font-semibold whitespace-pre-wrap text-[#F59E0B] sm:text-2xl"
+            style={{ fontFamily: '"Handjet", monospace' }}
+          >
+            {BOOT_LINES.slice(0, visibleBootLines).join("\n")}
+          </pre>
         </div>
 
-        {/* Monitor Bottom Chin with ARRUDA LABS engraving & gold LED */}
-        <div className="flex h-6 shrink-0 items-center justify-between px-4 pt-1 sm:h-7">
-          <span className="font-mono-label text-[9px] tracking-[0.26em] text-[#71717A] uppercase">
-            {siteConfig.brand.prefix} {siteConfig.brand.suffix}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="font-mono-label hidden text-[9px] text-[#52525B] sm:inline">
-              GOLD-CORE OS
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold tracking-widest text-[#FDE68A] uppercase">
+            <span className="font-mono-label">Carregando sistemas</span>
+            <span className="font-mono-label">
+              {Math.round(bootProgress * 100)}%
             </span>
-            <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.95)]" />
+          </div>
+          <div className="h-5 w-full border-2 border-[#F59E0B] p-1 sm:h-7">
+            <div
+              className="h-full bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#FEF3C7] transition-transform duration-75"
+              style={{
+                transformOrigin: "0 0",
+                transform: `scaleX(${Math.max(0.04, bootProgress)})`,
+              }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Subtle hardware monitor stand silhouette below bezel */}
+      {/* LIVE INTERACTIVE DESKTOP (floats over the undulating 3D golden particle floor!) */}
       <div
-        aria-hidden="true"
-        className="hidden flex-col items-center sm:flex"
+        className={`relative flex h-full w-full flex-col transition-opacity duration-500 ${
+          isPoweredOn ? "opacity-100" : "opacity-0"
+        }`}
       >
-        <div className="h-5 w-24 bg-gradient-to-b from-[#23232A] to-[#141418] [clip-path:polygon(12%_0%,88%_0%,100%_100%,0%_100%)]" />
-        <div className="h-1.5 w-52 rounded-full border-t border-[#F59E0B]/30 bg-gradient-to-r from-[#141418] via-[#2A2A32] to-[#141418] shadow-[0_6px_22px_rgba(0,0,0,0.9)]" />
+        {/* Top OS Menu Bar */}
+        <header className="relative z-30 flex h-11 shrink-0 items-center justify-between border-b border-[#F59E0B]/20 bg-[#0C0B09]/80 px-4 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <LogoMark size={22} withFrame={false} />
+              <span className="text-xs font-bold tracking-tight text-[#FEF3C7] sm:text-sm">
+                {siteConfig.brand.osName}
+              </span>
+            </div>
+
+            <span className="hidden h-3.5 w-px bg-[#F59E0B]/25 sm:block" />
+
+            <nav
+              aria-label="Menu do Arruda OS"
+              className="hidden items-center gap-1 md:flex"
+            >
+              {APP_ORDER.map((id) => {
+                const isFocused = activeApp === id && windows[id].isOpen;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => openApp(id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                      isFocused
+                        ? "bg-[#F59E0B]/20 text-[#FBBF24]"
+                        : "text-[#A1A1AA] hover:bg-white/6 hover:text-[#F4F4F5]"
+                    }`}
+                  >
+                    {APP_META[id].shortLabel}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onScrollToTop}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/12 px-2.5 py-1 text-xs font-semibold text-[#FBBF24] transition hover:bg-[#F59E0B] hover:text-[#09090B]"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Voltar ao Lucas</span>
+              <span className="sm:hidden">Topo</span>
+            </button>
+
+            <div className="hidden items-center gap-2 text-xs text-[#A1A1AA] sm:flex">
+              <Wifi className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span className="font-mono-label text-[#FEF3C7]">{clock}</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Desktop Workspace */}
+        <div ref={desktopRef} className="relative flex-1 overflow-hidden">
+          {/* Desktop icons (md+) */}
+          <div className="absolute top-5 left-4 z-10 hidden flex-col gap-3 md:flex">
+            {APP_ORDER.map((id) => {
+              const Icon = APP_META[id].icon;
+              const isOpen = windows[id].isOpen && !windows[id].isMinimized;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => openApp(id)}
+                  className="group flex w-[88px] flex-col items-center gap-1.5 rounded-xl p-2 text-center transition hover:bg-[#F59E0B]/10"
+                >
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl border backdrop-blur-md transition ${
+                      isOpen
+                        ? "border-[#F59E0B]/60 bg-[#F59E0B]/22 text-[#FEF3C7] shadow-[0_0_24px_rgba(245,158,11,0.28)]"
+                        : "border-[#F59E0B]/20 bg-[#12110E]/85 text-[#F4F4F5] group-hover:border-[#F59E0B]/55 group-hover:text-[#FBBF24]"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="text-[11px] leading-tight font-semibold text-[#FEF3C7] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+                    {APP_META[id].shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP DRAGGABLE WINDOWS (md+) */}
+          <div className="hidden h-full w-full md:block">
+            {APP_ORDER.map((id) => {
+              const win = windows[id];
+              if (!win.isOpen || win.isMinimized) return null;
+              const Icon = APP_META[id].icon;
+              const isActive = activeApp === id;
+
+              const style = win.isMaximized
+                ? {
+                    left: 10,
+                    top: 10,
+                    right: 10,
+                    bottom: 10,
+                    zIndex: win.zIndex,
+                  }
+                : {
+                    left: win.x,
+                    top: win.y,
+                    width: `min(${win.width}px, calc(100% - 140px))`,
+                    height: `min(${win.height}px, calc(100% - 28px))`,
+                    zIndex: win.zIndex,
+                  };
+
+              return (
+                <section
+                  key={id}
+                  aria-label={win.title}
+                  onPointerDown={() => focusApp(id)}
+                  style={style}
+                  className={`absolute flex flex-col overflow-hidden rounded-2xl border bg-[#0C0C0F]/92 backdrop-blur-xl transition-shadow ${
+                    isActive
+                      ? "border-[#F59E0B]/50 shadow-[0_28px_80px_rgba(0,0,0,0.88),0_0_30px_rgba(245,158,11,0.12)]"
+                      : "border-white/12 shadow-[0_16px_45px_rgba(0,0,0,0.7)]"
+                  }`}
+                >
+                  <div
+                    onPointerDown={(e) => startDrag(id, e)}
+                    className="flex h-10 shrink-0 cursor-grab items-center justify-between border-b border-[#F59E0B]/15 bg-[#151310]/95 px-3.5 select-none active:cursor-grabbing"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => closeApp(id)}
+                          aria-label={`Fechar ${win.title}`}
+                          className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-rose-500/85 text-transparent transition hover:text-[#09090B]"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => minimizeApp(id)}
+                          aria-label={`Minimizar ${win.title}`}
+                          className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400/90 text-transparent transition hover:text-[#09090B]"
+                        >
+                          <Minus className="h-2.5 w-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleMaximizeApp(id)}
+                          aria-label={`Maximizar ${win.title}`}
+                          className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-400/85 text-transparent transition hover:text-[#09090B]"
+                        >
+                          {win.isMaximized ? (
+                            <Minimize2 className="h-2 w-2" />
+                          ) : (
+                            <Maximize2 className="h-2 w-2" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="ml-2 flex items-center gap-1.5 text-xs font-semibold text-[#FEF3C7]">
+                        <Icon className="h-3.5 w-3.5 text-[#F59E0B]" />
+                        <span>{win.title}</span>
+                      </div>
+                    </div>
+
+                    <span className="font-mono-label text-[10px] text-[#A1A1AA]">
+                      arruda://os/{id}
+                    </span>
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-hidden overscroll-contain">
+                    {renderAppContent(id)}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* MOBILE / TABLET FULLSCREEN APP LAYER (< md) */}
+          <div className="h-full w-full overflow-hidden overscroll-contain md:hidden">
+            {renderAppContent(activeApp)}
+          </div>
+        </div>
+
+        {/* Bottom Frosted Gold Dock */}
+        <footer className="relative z-30 flex shrink-0 items-center justify-center border-t border-[#F59E0B]/18 bg-[#0C0B09]/82 px-3 py-2.5 backdrop-blur-md">
+          <div className="flex items-center gap-1.5 rounded-2xl border border-[#F59E0B]/25 bg-[#151310]/90 px-3 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.75)] sm:gap-2">
+            {APP_ORDER.map((id) => {
+              const Icon = APP_META[id].icon;
+              const isOpen = windows[id].isOpen;
+              const isFocused = activeApp === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => openApp(id)}
+                  title={APP_META[id].label}
+                  className={`group relative flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3.5 ${
+                    isFocused
+                      ? "bg-[#F59E0B]/22 text-[#FBBF24]"
+                      : "text-[#A1A1AA] hover:bg-white/8 hover:text-[#FEF3C7]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="hidden text-xs sm:inline">
+                    {APP_META[id].shortLabel}
+                  </span>
+                  {isOpen && (
+                    <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#F59E0B]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </footer>
       </div>
     </div>
   );

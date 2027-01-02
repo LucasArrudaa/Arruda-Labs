@@ -1,250 +1,518 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowDown, Monitor } from "lucide-react";
-import { siteConfig } from "../data/siteConfig";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getWhatsAppUrl } from "../data/siteConfig";
+import { createGoldenSceneEngine } from "../engine/goldenSceneEngine";
 import { Logo } from "./Logo";
 import { ArrudaOS } from "./os/ArrudaOS";
+import type { OsAppId } from "./os/osTypes";
 
-const GoldenMorphCanvas = lazy(() => import("./GoldenMorphCanvas"));
+const FIM = 0.972;
 
-function clamp(v: number, min = 0, max = 1) {
-  return Math.max(min, Math.min(max, v));
-}
+const lim = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lin = (a: number, b: number, x: number) => lim((x - a) / (b - a));
+const sua = (a: number, b: number, x: number) => {
+  const t = lin(a, b, x);
+  return t * t * (3 - 2 * t);
+};
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const CALLOUTS = [
+  {
+    id: "fala-1",
+    align: "left" as const,
+    de: 0.425,
+    ate: 0.56,
+    title: "Você fala direto com quem constrói",
+    body: "Sem intermediário, sem fila de atendimento e sem termo técnico complicado só para parecer difícil.",
+  },
+  {
+    id: "fala-2",
+    align: "right" as const,
+    de: 0.62,
+    ate: 0.745,
+    title: "Design e código saem da mesma cabeça",
+    body: "Interface bem pensada e implementação limpa andam lado a lado desde o primeiro rascunho.",
+  },
+  {
+    id: "fala-3",
+    align: "top" as const,
+    de: 0.82,
+    ate: 0.89,
+    title: "Tudo isso cabe num sistema. Pode entrar.",
+    body: "",
+  },
+];
 
 export function ScrollMorphStage() {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef(0);
-  const [progress, setProgress] = useState(0);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const trilhoRef = useRef<HTMLElement>(null);
+  const palcoRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const aberturaRef = useRef<HTMLElement>(null);
+  const osWrapRef = useRef<HTMLDivElement>(null);
+  const falaRefs = useRef<(HTMLElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+
+  const [ready, setReady] = useState(false);
+  const [noWebGL, setNoWebGL] = useState(false);
+  const [isPoweredOn, setIsPoweredOn] = useState(false);
+  const [bootProgress, setBootProgress] = useState(0);
+  const [requestedApp, setRequestedApp] = useState<OsAppId | null>(null);
+  const [bitsText, setBitsText] = useState("01001100");
+
+  const viajeRef = useRef<number>(0);
+  const calmoRef = useRef(false);
+
+  const viajar = useCallback((targetY: number, ms: number) => {
+    cancelAnimationFrame(viajeRef.current);
+    if (calmoRef.current) {
+      window.scrollTo(0, targetY);
+      return;
+    }
+    const y0 = window.scrollY;
+    const start = performance.now();
+    const passo = (now: number) => {
+      const k = lim((now - start) / ms);
+      const s = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+      window.scrollTo({ top: y0 + (targetY - y0) * s, behavior: "instant" });
+      if (k < 1) {
+        viajeRef.current = requestAnimationFrame(passo);
+      }
+    };
+    viajeRef.current = requestAnimationFrame(passo);
+  }, []);
+
+  const entrarNoSistema = useCallback(
+    (app?: OsAppId) => {
+      if (app) setRequestedApp(app);
+      const trilho = trilhoRef.current;
+      const palco = palcoRef.current;
+      if (!trilho || !palco) return;
+      const fundo = trilho.offsetHeight - palco.offsetHeight;
+      viajar(fundo, 3000);
+    },
+    [viajar]
+  );
+
+  const voltarAoTopo = useCallback(() => {
+    viajar(0, 3200);
+  }, [viajar]);
+
+  // 8-bit binary cycle spelling L-U-C-A-S in gold
+  useEffect(() => {
+    let idx = 0;
+    const timer = window.setInterval(() => {
+      if (!isPoweredOn) {
+        setBitsText("LUCAS".charCodeAt(idx++ % 5).toString(2).padStart(8, "0"));
+      }
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [isPoweredOn]);
 
   useEffect(() => {
-    let rafId: number | null = null;
+    const canvas = canvasRef.current;
+    const trilho = trilhoRef.current;
+    const palco = palcoRef.current;
+    if (!canvas || !trilho || !palco) return;
 
-    const updateScroll = () => {
-      rafId = null;
-      const track = trackRef.current;
-      if (!track) return;
-      const rect = track.getBoundingClientRect();
-      const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-      const raw = clamp(-rect.top / scrollable, 0, 1);
-      progressRef.current = raw;
-      setProgress(raw);
+    const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    calmoRef.current = calmo;
+
+    const engine = createGoldenSceneEngine();
+    let semGL = false;
+    let disposed = false;
+    let rafId = 0;
+
+    let p = 0;
+    let ligado = false;
+    let lastBootBucket = -1;
+    let t0 = performance.now();
+    let ant = t0;
+    let media = 16;
+    let lentos = 0;
+
+    const mouse = { x: 0, y: 0, ax: 0, ay: 0, vivo: false };
+    let rx: number | undefined;
+    let ry: number | undefined;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      mouse.vivo = true;
+      mouse.ax = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.ay = 1 - (e.clientY / window.innerHeight) * 2;
     };
 
-    const onScroll = () => {
-      if (rafId === null) {
-        rafId = requestAnimationFrame(updateScroll);
+    const cancelFlight = () => cancelAnimationFrame(viajeRef.current);
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("wheel", cancelFlight, { passive: true });
+    window.addEventListener("touchstart", cancelFlight, { passive: true });
+
+    const alvo = () => {
+      const curso = Math.max(1, trilho.offsetHeight - palco.offsetHeight * 1.5);
+      const a = lim(window.scrollY / curso);
+      return calmo ? (a < 0.35 ? 0 : 1) : a;
+    };
+
+    const quadro = (agora: number) => {
+      if (disposed) return;
+      rafId = requestAnimationFrame(quadro);
+
+      const bruto = agora - ant;
+      if (bruto < 120) {
+        media += (bruto - media) * 0.05;
+        if (media > 25 && ++lentos > 45) {
+          if (!semGL) engine.aliviar();
+          lentos = 0;
+          media = 16;
+        }
+      }
+
+      const dt = Math.min(0.05, bruto / 1000);
+      const t = (agora - t0) / 1000;
+      ant = agora;
+
+      const q = alvo();
+      p = calmo ? q : p + (q - p) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(q - p) < 0.0002) p = q;
+
+      const asp = engine.asp;
+      const sh = engine.sh;
+      const D = engine.D;
+      const vert = asp < 1.15;
+
+      mouse.x += (mouse.ax - mouse.x) * (1 - Math.exp(-dt * 8));
+      mouse.y += (mouse.ay - mouse.y) * (1 - Math.exp(-dt * 8));
+
+      // Interactive golden bit-decoding cursor heat-map on the fullscreen photo
+      const zoom0 = calmo ? 1 : 1 + 0.1 * sua(0, 0.24, p);
+      if (!calmo && !semGL && p < 0.3) {
+        const x =
+          ((mouse.vivo ? mouse.x : Math.sin(t * 0.55) * 0.7) * asp) / zoom0;
+        const y =
+          (mouse.vivo ? mouse.y : -0.15 + Math.sin(t * 0.9) * 0.4) / zoom0;
+        if (t > 0.6) {
+          engine.aquecer(rx ?? x, ry ?? y, x, y, dt);
+          rx = x;
+          ry = y;
+        }
+      }
+
+      // Hero overlay fade
+      const abertura = aberturaRef.current;
+      if (abertura) {
+        const some = sua(0.02, 0.09, p);
+        abertura.style.opacity = String(1 - some);
+        abertura.style.visibility = some >= 1 ? "hidden" : "visible";
+        abertura.style.transform = `translateY(${-some * 40}px)`;
+        abertura.style.pointerEvents = some > 0.5 ? "none" : "auto";
+      }
+
+      // 3 choreographed editorial callouts
+      CALLOUTS.forEach((f, idx) => {
+        const el = falaRefs.current[idx];
+        if (!el) return;
+        const a =
+          sua(f.de, f.de + 0.025, p) * (1 - sua(f.ate - 0.02, f.ate, p));
+        const d = (p - (f.de + f.ate) / 2) * -900;
+        el.style.opacity = String(a);
+        el.style.visibility = a < 0.01 ? "hidden" : "visible";
+        el.style.setProperty("--dy", `${d}px`);
+        el.style.setProperty(
+          "--corte",
+          `${(1 - sua(f.de, f.de + 0.03, p)) * 100}%`
+        );
+      });
+
+      // 3D Golden Computer choreography (right -> left -> center -> zoom into screen)
+      const troca = sua(0.555, 0.625, p);
+      const centro = sua(0.73, 0.83, p);
+      const zoom = sua(0.885, FIM, p);
+      const fora = 1 - centro;
+
+      const giroPC: [number, number] = [
+        mix(0.2, 0, sua(0.8, 0.9, p)),
+        (mix(-0.62, 0.62, troca) + Math.sin(t * 0.5) * 0.04) * fora +
+          0.9 * (1 - sua(0.24, 0.46, p)) * -1,
+      ];
+      const pcx = vert ? 0 : asp * mix(0.37, -0.37, troca) * fora;
+      const pcy = vert ? mix(0.24, 0, centro) : mix(0.1, 0, zoom);
+      const pcz = mix(vert ? -0.5 : mix(-0.05, -0.45, fora), D * (1 - sh), zoom);
+
+      if (!semGL) {
+        engine.desenhar({
+          uT: t,
+          uZoom: zoom0,
+          uWave: lin(0.03, 0.27, p),
+          uPC: sua(0.17, 0.37, p),
+          uGiro: p * 9 + t * 0.12,
+          uPCRot: giroPC,
+          uPCPos: [pcx, pcy, pcz],
+          uMouse: [mouse.x * asp, mouse.y],
+          uToque: mouse.vivo ? 1 : 0,
+          uWall: ligado ? 1 : 0,
+        });
+      }
+
+      // Lock the OS DOM container in exact 3D perspective inside the golden monitor screen!
+      const osWrap = osWrapRef.current;
+      if (osWrap) {
+        const visivel = sua(0.33, 0.4, p);
+        osWrap.style.visibility = visivel > 0 ? "visible" : "hidden";
+        osWrap.style.opacity = String(visivel);
+
+        if (p < FIM && !calmo) {
+          const m = palco.offsetHeight / 2;
+          osWrap.style.transform = `perspective(${D * m}px) translate3d(${pcx * m}px,${-pcy * m}px,${pcz * m}px) rotateX(${giroPC[0]}rad) rotateY(${giroPC[1]}rad) scale(${sh})`;
+          const bp = lin(0.42, FIM - 0.015, p);
+          const bucket = Math.round(bp * 25);
+          if (bucket !== lastBootBucket) {
+            lastBootBucket = bucket;
+            setBootProgress(bp);
+          }
+        } else {
+          osWrap.style.transform = "none";
+          if (lastBootBucket !== 25) {
+            lastBootBucket = 25;
+            setBootProgress(1);
+          }
+        }
+      }
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.width = `${Math.round(p * 100)}%`;
+      }
+
+      const nextLigado = p >= FIM;
+      if (nextLigado !== ligado) {
+        ligado = nextLigado;
+        setIsPoweredOn(nextLigado);
       }
     };
 
-    updateScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    let resizeTimer: number | undefined;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!semGL && !disposed) engine.medir();
+      }, 120);
+    });
+    ro.observe(palco);
+
+    engine
+      .iniciar(canvas, { foto: "/lucas.jpg", mapa: "/lucas-mapa.png" })
+      .catch((err) => {
+        console.warn("WebGL2 cena indisponível:", err);
+        semGL = true;
+        setNoWebGL(true);
+      })
+      .finally(() => {
+        if (disposed) return;
+        setReady(true);
+        t0 = ant = performance.now();
+        rafId = requestAnimationFrame(quadro);
+      });
 
     return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(viajeRef.current);
+      window.clearTimeout(resizeTimer);
+      ro.disconnect();
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("wheel", cancelFlight);
+      window.removeEventListener("touchstart", cancelFlight);
+      engine.destruir();
     };
   }, []);
 
-  const scrollToOS = () => {
-    const track = trackRef.current;
-    if (!track) return;
-    const targetY = track.offsetTop + track.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: targetY, behavior: "smooth" });
-  };
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  // Phase opacities and transforms driven smoothly by scroll progress
-  const heroFade = 1 - clamp((progress - 0.03) / 0.19, 0, 1);
-  const nameSpread = clamp(progress / 0.24, 0, 1);
-  const photoOpacity = 1 - clamp((progress - 0.05) / 0.17, 0, 1);
-  const photoScale = 1 + clamp(progress / 0.25, 0, 1) * 0.08;
-
-  // Mid-morph whisper caption
-  const morphPhaseOpacity =
-    clamp((progress - 0.22) / 0.12, 0, 1) *
-    (1 - clamp((progress - 0.66) / 0.12, 0, 1));
-
-  const morphLabel =
-    progress < 0.48
-      ? "Dissolvendo em partículas douradas..."
-      : "Montando workstation · Inicializando Arruda OS...";
-
-  // Arruda OS reveal inside the computer
-  const osReveal = clamp((progress - 0.74) / 0.20, 0, 1);
-  const osScale = 0.88 + osReveal * 0.12;
-  const isOsInteractive = osReveal > 0.65;
-
   return (
     <section
-      ref={trackRef}
+      ref={trilhoRef}
       id="topo"
       aria-label="Experiência interativa Lucas Arruda para Arruda OS"
-      className="relative h-[340vh] w-full bg-[#09090B]"
+      className="relative h-[850vh] w-full bg-[#09090B]"
     >
-      {/* Sticky full-viewport cinematic stage */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Ambient golden radial aura behind Lucas & computer */}
-        <div
+      <div
+        ref={palcoRef}
+        className="sticky top-0 h-screen h-[100dvh] w-full overflow-hidden bg-[#09090B]"
+        style={
+          noWebGL
+            ? {
+                backgroundImage:
+                  "linear-gradient(transparent 40%, #09090B), url(/lucas.jpg)",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
+            : undefined
+        }
+      >
+        {/* Fullscreen WebGL2 Golden Scene Canvas */}
+        <canvas
+          ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.14) 0%, rgba(217, 119, 6, 0.04) 36%, rgba(9, 9, 11, 0) 70%)",
-            opacity: 0.75 + Math.sin(progress * Math.PI) * 0.25,
-          }}
+          className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${
+            ready && !noWebGL ? "opacity-100" : "opacity-0"
+          }`}
         />
 
-        {/* Minimal floating top navigation bar (fades out once inside OS) */}
-        <header
-          style={{ opacity: heroFade }}
-          className={`fixed top-0 right-0 left-0 z-30 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 ${
-            heroFade > 0.1 ? "pointer-events-auto" : "pointer-events-none"
-          }`}
+        {/* ACT 1 OVERLAY: Top nav + bottom editorial intro & golden bit decoder */}
+        <section
+          ref={aberturaRef}
+          className="absolute inset-0 z-20 flex flex-col justify-between px-5 pt-6 pb-8 sm:px-10 sm:pt-7 sm:pb-10"
         >
-          <a href="#topo" aria-label="Arruda Labs">
-            <Logo />
-          </a>
+          <h1 className="sr-only">
+            Lucas Arruda — Arruda Labs · Sites e sistemas sob medida
+          </h1>
 
-          <button
-            type="button"
-            onClick={scrollToOS}
-            className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/35 bg-[#141418]/80 px-4 py-2 text-xs font-semibold text-[#FEF3C7] backdrop-blur-md transition hover:border-[#F59E0B] hover:bg-[#F59E0B]/15"
-          >
-            <Monitor className="h-3.5 w-3.5 text-[#F59E0B]" />
-            <span>Entrar no Arruda OS</span>
-          </button>
-        </header>
+          <header className="flex items-center justify-between gap-4">
+            <a href="#topo" aria-label="Arruda Labs">
+              <Logo />
+            </a>
 
-        {/* Three.js Golden Particle Morph Canvas (Lucas Photo -> 3D Golden Computer) */}
-        <Suspense fallback={null}>
-          <GoldenMorphCanvas
-            progressRef={progressRef}
-            photoSrc={siteConfig.owner.photo}
-          />
-        </Suspense>
+            <nav aria-label="Atalhos" className="flex items-center gap-1 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => entrarNoSistema("projects")}
+                className="hidden rounded-md px-3 py-2 text-sm font-medium text-[#FEF3C7] drop-shadow-[0_1px_10px_rgba(0,0,0,0.85)] transition hover:text-[#FBBF24] md:inline-flex"
+              >
+                Sistemas
+              </button>
+              <button
+                type="button"
+                onClick={() => entrarNoSistema("process")}
+                className="hidden rounded-md px-3 py-2 text-sm font-medium text-[#FEF3C7] drop-shadow-[0_1px_10px_rgba(0,0,0,0.85)] transition hover:text-[#FBBF24] md:inline-flex"
+              >
+                Processo
+              </button>
+              <button
+                type="button"
+                onClick={() => entrarNoSistema("contact")}
+                className="hidden rounded-md px-3 py-2 text-sm font-medium text-[#FEF3C7] drop-shadow-[0_1px_10px_rgba(0,0,0,0.85)] transition hover:text-[#FBBF24] md:inline-flex"
+              >
+                Contato
+              </button>
+              <button
+                type="button"
+                onClick={() => entrarNoSistema()}
+                className="rounded-lg border border-[#F59E0B]/55 bg-[#09090B]/85 px-4 py-2 text-xs font-bold tracking-wide text-[#FBBF24] backdrop-blur-md transition hover:bg-[#F59E0B] hover:text-[#09090B] sm:text-sm"
+              >
+                Ir para o sistema
+              </button>
+            </nav>
+          </header>
 
-        {/* PHASE 1: Monumental Hero — LUCAS [FOTO] ARRUDA */}
-        <div
-          className={`absolute inset-0 z-20 flex flex-col items-center justify-center px-4 sm:px-8 ${
-            heroFade > 0.12 ? "pointer-events-auto" : "pointer-events-none"
-          }`}
-        >
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6 md:gap-9 lg:gap-12">
-            {/* Left word: LUCAS */}
-            <h1
-              style={{
-                opacity: heroFade,
-                transform: `translate3d(${-nameSpread * 90}px, 0, 0)`,
-              }}
-              className="text-center text-[clamp(2.9rem,8.4vw,7.4rem)] leading-none font-extrabold tracking-[-0.045em] text-[#F4F4F5] select-none will-change-transform"
-            >
-              {siteConfig.owner.firstName}
-            </h1>
-
-            {/* Center: Real Photo of Lucas right in the middle of his name */}
-            <div
-              onPointerMove={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-                const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-                setTilt({ x: -ny * 7, y: nx * 7 });
-              }}
-              onPointerLeave={() => setTilt({ x: 0, y: 0 })}
-              style={{
-                opacity: photoOpacity,
-                transform: `perspective(900px) scale(${photoScale}) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-              }}
-              className="group relative h-[210px] w-[158px] shrink-0 overflow-hidden rounded-[24px] border border-[#F59E0B]/45 bg-[#141418] shadow-[0_24px_75px_rgba(0,0,0,0.85),0_0_55px_rgba(245,158,11,0.18)] transition-transform duration-200 ease-out will-change-transform sm:h-[245px] sm:w-[184px] md:h-[290px] md:w-[218px] lg:h-[325px] lg:w-[244px]"
-            >
-              <img
-                src={siteConfig.owner.photo}
-                alt="Lucas Arruda"
-                className="h-full w-full object-cover object-[50%_26%]"
-              />
-              {/* Subtle warm golden edge vignette */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[24px] ring-1 ring-inset ring-[#FBBF24]/25"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(245,158,11,0.06) 0%, transparent 35%, rgba(9,9,11,0.45) 100%)",
-                }}
-              />
-            </div>
-
-            {/* Right word: ARRUDA */}
-            <span
-              aria-hidden="false"
-              style={{
-                opacity: heroFade,
-                transform: `translate3d(${nameSpread * 90}px, 0, 0)`,
-              }}
-              className="text-center text-[clamp(2.9rem,8.4vw,7.4rem)] leading-none font-extrabold tracking-[-0.045em] text-[#F59E0B] select-none will-change-transform"
-            >
-              {siteConfig.owner.lastName}
-            </span>
-          </div>
-
-          {/* Subtitle & Scroll Cue */}
-          <div
-            style={{
-              opacity: heroFade,
-              transform: `translate3d(0, ${nameSpread * 28}px, 0)`,
-            }}
-            className="mt-7 flex flex-col items-center text-center sm:mt-10"
-          >
-            <p className="max-w-md text-xs font-medium tracking-wide text-[#A1A1AA] sm:text-sm">
-              {siteConfig.owner.role} · {siteConfig.owner.shortLocation}
-            </p>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-[#E4E4E7]">
-                <ArrowDown className="h-3.5 w-3.5 animate-bounce text-[#F59E0B]" />
-                <span>Role o scroll para entrar no computador</span>
+          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
+            <div className="max-w-md space-y-4">
+              <p className="text-sm leading-relaxed font-medium text-[#FEF3C7]/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-base">
+                Eu crio sites, catálogos e sistemas sob medida. Você conversa
+                direto comigo, do primeiro rascunho ao projeto no ar.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={getWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#F59E0B] px-5 text-sm font-bold text-[#09090B] shadow-[0_8px_28px_rgba(245,158,11,0.32)] transition hover:bg-[#FBBF24]"
+                >
+                  Pedir orçamento
+                </a>
+                <button
+                  type="button"
+                  onClick={() => entrarNoSistema("projects")}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#F59E0B]/35 bg-[#09090B]/70 px-4 text-sm font-semibold text-[#FEF3C7] backdrop-blur-md transition hover:border-[#F59E0B] hover:bg-[#F59E0B]/15"
+                >
+                  Explorar projetos
+                </button>
               </div>
             </div>
+
+            <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+              <span
+                aria-hidden="true"
+                className="text-3xl leading-none font-extrabold tracking-wider text-[#FBBF24] drop-shadow-[0_0_16px_rgba(245,158,11,0.5)] sm:text-5xl"
+                style={{ fontFamily: '"Handjet", monospace' }}
+              >
+                {bitsText}
+              </span>
+              <span className="text-xs font-medium tracking-wide text-[#FEF3C7]/85 sm:text-sm">
+                Role para decodificar
+              </span>
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* PHASE 2: Subtle Mid-Morph Status Caption */}
-        <div
-          aria-live="polite"
-          style={{ opacity: morphPhaseOpacity }}
-          className="pointer-events-none absolute right-0 bottom-10 left-0 z-20 flex flex-col items-center px-4 text-center"
-        >
-          <span className="font-mono-label rounded-full border border-[#F59E0B]/30 bg-[#09090B]/75 px-4 py-1.5 text-[11px] tracking-[0.12em] text-[#FBBF24] backdrop-blur-md">
-            {morphLabel}
-          </span>
-        </div>
+        {/* ACT 2 & 3 CHOREOGRAPHED EDITORIAL CALLOUTS */}
+        {CALLOUTS.map((f, idx) => (
+          <section
+            key={f.id}
+            ref={(el) => {
+              falaRefs.current[idx] = el;
+            }}
+            style={{ opacity: 0, visibility: "hidden" }}
+            className={`pointer-events-none absolute z-20 ${
+              f.align === "top"
+                ? "top-[7%] right-0 left-0 px-6 text-center"
+                : f.align === "left"
+                  ? "right-6 bottom-8 left-6 max-w-[460px] md:top-1/2 md:right-auto md:bottom-auto md:left-12 md:-translate-y-1/2"
+                  : "right-6 bottom-8 left-6 max-w-[460px] md:top-1/2 md:right-12 md:bottom-auto md:left-auto md:-translate-y-1/2"
+            }`}
+          >
+            <h2
+              className={`font-bold tracking-tight text-[#FEF3C7] drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] ${
+                f.align === "top"
+                  ? "text-4xl leading-none sm:text-6xl"
+                  : "text-4xl leading-[0.92] sm:text-6xl lg:text-7xl"
+              }`}
+              style={{
+                fontFamily: '"Handjet", sans-serif',
+                clipPath: "inset(0 0 var(--corte, 0%) 0)",
+                transform:
+                  f.align === "top"
+                    ? "none"
+                    : "translateY(var(--dy, 0px))",
+              }}
+            >
+              {f.title}
+            </h2>
+            {f.body && (
+              <p
+                className="mt-4 text-sm leading-relaxed text-[#FDE68A]/85 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)] sm:text-lg"
+                style={{
+                  transform: "translateY(var(--dy, 0px))",
+                }}
+              >
+                {f.body}
+              </p>
+            )}
+          </section>
+        ))}
 
-        {/* PHASE 3: Interactive Computer Monitor running Arruda OS */}
+        {/* ACT 3 -> ACT 4: 3D Perspective-Locked Monitor Screen running Arruda OS */}
         <div
+          ref={osWrapRef}
           style={{
-            opacity: osReveal,
-            transform: `scale(${osScale})`,
-            visibility: osReveal > 0.01 ? "visible" : "hidden",
+            opacity: 0,
+            visibility: "hidden",
+            transformOrigin: "50% 50%",
           }}
-          className="absolute inset-0 z-30 flex items-center justify-center will-change-transform"
+          className="absolute inset-0 z-30 overflow-hidden will-change-transform"
         >
           <ArrudaOS
-            isInteractive={isOsInteractive}
-            onScrollToTop={scrollToTop}
+            isPoweredOn={isPoweredOn}
+            bootProgress={bootProgress}
+            requestedApp={requestedApp}
+            onScrollToTop={voltarAoTopo}
           />
         </div>
 
-        {/* Minimal golden scroll progress hairline at bottom */}
+        {/* Thin golden scroll progress hairline */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute right-0 bottom-0 left-0 z-40 h-[2px] bg-white/5"
         >
           <div
-            className="h-full bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#FEF3C7]"
-            style={{ width: `${Math.round(progress * 100)}%` }}
+            ref={progressBarRef}
+            className="h-full bg-gradient-to-r from-[#B45309] via-[#F59E0B] to-[#FEF3C7]"
+            style={{ width: "0%" }}
           />
         </div>
       </div>
